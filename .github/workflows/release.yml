@@ -1,0 +1,175 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Check the Tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag matches the version and changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test "$(jq -r .version package.json)" = "$version"
+          grep -q "^## \[$version\] - " CHANGELOG.md
+
+  executable:
+    name: Executable and Package (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    needs: tag
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    # On the image CI installs the .deb on, the first with BlueZ 5.80.
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bundle
+        run: npm run build
+
+      - name: Build the single executable
+        run: npm run sea
+
+      - name: Smoke run the executable
+        run: npm run smoke -- dist/airhop-linux-${{ matrix.arch }}
+
+      - name: Build the .deb
+        run: npm run deb
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/airhop-linux-${{ matrix.arch }}
+            dist/airhop-cli_*.deb
+
+      - name: Upload outputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: airhop-${{ matrix.arch }}
+          path: |
+            dist/airhop-linux-${{ matrix.arch }}
+            dist/airhop-cli_*.deb
+          if-no-files-found: error
+
+  npm:
+    name: Publish to npm
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: executable
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Bundle
+        run: npm run build
+
+      - name: Smoke run the bundle
+        run: npm run smoke
+
+      # A rerun after a later job failed finds this version already out.
+      - name: Check whether this version is published
+        id: published
+        run: |
+          if npm view "airhop-cli@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Trusted publishing, through the run's OIDC token. NPM_TOKEN exists only
+      # for the first release, before npm can trust this workflow
+      # (docs/RELEASE.md). --ignore-scripts publishes the bundle just smoke run
+      # rather than letting prepublishOnly build another.
+      - name: Publish
+        if: steps.published.outputs.skip != 'true'
+        run: npm publish --ignore-scripts --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  release:
+    name: GitHub Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: npm
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download outputs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Write checksums and release notes
+        run: |
+          (cd dist && sha256sum airhop-linux-* airhop-cli_*.deb > SHA256SUMS)
+          awk -v head="## [${GITHUB_REF_NAME#v}]" 'index($0, head) == 1 { on = 1; next } /^## \[/ { on = 0 } on' \
+            CHANGELOG.md > notes.md
+          test -s notes.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --verify-tag --notes-file notes.md \
+            dist/airhop-linux-* dist/airhop-cli_*.deb dist/SHA256SUMS

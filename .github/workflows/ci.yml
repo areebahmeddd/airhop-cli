@@ -1,0 +1,166 @@
+name: Code Quality and Testing
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Checks and Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Check for invisible characters
+        run: npm run verify:invisibles
+
+      - name: Find dead code
+        run: npm run deadcode
+
+      - name: Test with coverage
+        run: npm run coverage
+
+      # Skipped where the Codecov token is not set, such as a fork.
+      - name: Upload coverage
+        if: env.CODECOV_TOKEN != ''
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          token: ${{ env.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          fail_ci_if_error: true
+
+      - name: Bundle
+        run: npm run build
+
+      - name: Smoke run the bundle
+        run: npm run smoke
+
+  oldest:
+    name: Tests on Node 24
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      # The oldest Node package.json allows, so nothing newer slips in.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Bundle
+        run: npm run build
+
+      - name: Smoke run the bundle
+        run: npm run smoke
+
+  package:
+    name: Executable and Package (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-26.04
+          - arch: arm64
+            runner: ubuntu-26.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bundle
+        run: npm run build
+
+      - name: Build the single executable
+        run: npm run sea
+
+      - name: Smoke run the executable
+        run: npm run smoke -- dist/airhop-linux-${{ matrix.arch }}
+
+      - name: Build the .deb
+        run: npm run deb
+
+      # The package needs BlueZ 5.80, which Ubuntu ships from 26.04. The runner
+      # has no Bluetooth adapter, so the node starts with its radio off, which
+      # is still a running node.
+      - name: Install the .deb and reach the service
+        run: |
+          reach() {
+            for attempt in $(seq 1 30); do
+              if sudo airhop status --socket /run/airhop/airhop.sock --json; then return 0; fi
+              sleep 1
+            done
+            sudo systemctl status airhop.service --no-pager || true
+            sudo journalctl -u airhop.service --no-pager | tail -50
+            return 1
+          }
+          sudo apt-get install -y ./dist/airhop-cli_*.deb
+          reach
+          # A removal stops the node; installing again starts it.
+          sudo apt-get remove -y airhop-cli
+          sudo apt-get install -y ./dist/airhop-cli_*.deb
+          reach
+
+      - name: Purge the .deb
+        run: sudo apt-get purge -y airhop-cli && test ! -e /var/lib/airhop
