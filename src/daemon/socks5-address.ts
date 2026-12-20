@@ -21,6 +21,8 @@ export function parseSocks5(value: string): Socks5Endpoint | null {
 
 // The address back as text, a v6 host in brackets.
 export function formatSocks5(endpoint: Socks5Endpoint): string {
-  const host = endpoint.host.includes(":") ? `[${endpoint.host}]` : endpoint.host;
+  const host = endpoint.host.includes(":")
+    ? `[${endpoint.host}]`
+    : endpoint.host;
   return `${host}:${String(endpoint.port)}`;
 }

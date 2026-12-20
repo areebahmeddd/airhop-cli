@@ -3,10 +3,10 @@
 // at the next start. Its own file, since Airhop's stores bind to the first data
 // directory a process opens.
 
+import type * as PanicWipeModule from "@services/panic-wipe";
 import type * as Fs from "node:fs";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type * as PanicWipeModule from "@services/panic-wipe";
 import { describe, expect, it, vi } from "vitest";
 import { wipeOffline } from "../../src/daemon/node-host";
 import type * as DbusConnectionModule from "../../src/radio/dbus-connection";
@@ -16,7 +16,9 @@ vi.mock("../../src/radio/dbus-connection", async (importOriginal) => {
   const actual = await importOriginal<typeof DbusConnectionModule>();
   return {
     ...actual,
-    DbusConnection: { system: () => Promise.reject(new Error("no system bus in tests")) },
+    DbusConnection: {
+      system: () => Promise.reject(new Error("no system bus in tests")),
+    },
   };
 });
 
@@ -47,7 +49,8 @@ vi.mock("@services/panic-wipe", async (importOriginal) => {
 vi.mock("node:fs", async (importOriginal) => {
   const actual = await importOriginal<typeof Fs>();
   const rmSync: typeof actual.rmSync = (target, options) => {
-    if (String(target) === path.join(dataDir, "downloads")) markerAtDownloads.push(marker());
+    if (String(target) === path.join(dataDir, "downloads"))
+      markerAtDownloads.push(marker());
     actual.rmSync(target, options);
   };
   return { ...actual, default: { ...actual, rmSync }, rmSync };

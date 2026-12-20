@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { LineReader, LineTooLongError, MAX_LINE_BYTES } from "../../src/api/line-reader";
+import {
+  LineReader,
+  LineTooLongError,
+  MAX_LINE_BYTES,
+} from "../../src/api/line-reader";
 
 describe("LineReader", () => {
   it("splits a stream into lines across chunk boundaries", () => {
@@ -12,6 +16,8 @@ describe("LineReader", () => {
 
   it("refuses a line past its cap rather than buffer it", () => {
     const reader = new LineReader(() => {});
-    expect(() => reader.push(Buffer.alloc(MAX_LINE_BYTES + 1, 0x61))).toThrow(LineTooLongError);
+    expect(() => reader.push(Buffer.alloc(MAX_LINE_BYTES + 1, 0x61))).toThrow(
+      LineTooLongError,
+    );
   });
 });

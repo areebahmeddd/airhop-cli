@@ -31,7 +31,9 @@ describe("the key-value store", () => {
     flushAllPartitions();
     const file = path.join(dir, "kv", "test-store.json");
     expect(fileMode(file)).toBe(0o600);
-    const reloaded = JSON.parse(readFileSync(file, "utf8")) as { entries: Record<string, unknown> };
+    const reloaded = JSON.parse(readFileSync(file, "utf8")) as {
+      entries: Record<string, unknown>;
+    };
     expect(Object.keys(reloaded.entries).sort()).toEqual(["b", "n", "s", "x"]);
   });
 
@@ -68,11 +70,16 @@ describe("the key-value store", () => {
     p.set("k", "v");
     flushAllPartitions();
     expect(existsSync(path.join(dir, "escape.json"))).toBe(false);
-    expect(readdirSync(path.join(dir, "kv")).some((f) => f.includes("escape"))).toBe(true);
+    expect(
+      readdirSync(path.join(dir, "kv")).some((f) => f.includes("escape")),
+    ).toBe(true);
   });
 
   it("refuses a file that is not a partition rather than overwrite it", () => {
-    writeFileSync(path.join(dir, "kv", "broken.json"), JSON.stringify({ version: 9 }));
+    writeFileSync(
+      path.join(dir, "kv", "broken.json"),
+      JSON.stringify({ version: 9 }),
+    );
     expect(() => openPartition("broken")).toThrow(/not a store partition/);
   });
 });

@@ -18,7 +18,9 @@ describe("readFileToSend", () => {
 
   it("refuses a missing file, a directory and one past Airhop's cap", async () => {
     const dir = tempDir();
-    await expect(readFileToSend(path.join(dir, "none"))).rejects.toThrow(/No file at/);
+    await expect(readFileToSend(path.join(dir, "none"))).rejects.toThrow(
+      /No file at/,
+    );
     await expect(readFileToSend(dir)).rejects.toThrow(/is not a file/);
     const big = path.join(dir, "big.bin");
     writeFileSync(big, Buffer.alloc(MAX_FILE_BYTES + 1));

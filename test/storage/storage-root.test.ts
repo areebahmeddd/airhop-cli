@@ -2,8 +2,8 @@ import { chmodSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ensurePrivateDir } from "../../src/storage/storage-root";
-import { tempDir } from "../temp-dir";
 import { fileMode } from "../file-mode";
+import { tempDir } from "../temp-dir";
 
 describe("ensurePrivateDir", () => {
   it("creates directories only the owner can enter, and tightens a loose one", () => {

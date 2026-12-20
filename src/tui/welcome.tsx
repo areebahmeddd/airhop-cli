@@ -32,7 +32,8 @@ export function Welcome({ caption, width, height }: WelcomeProps) {
       height={height}
       overflow="hidden"
     >
-      {full && WORDMARK_ROWS.map((line, row) => <Text key={String(row)}>{line}</Text>)}
+      {full &&
+        WORDMARK_ROWS.map((line, row) => <Text key={String(row)}>{line}</Text>)}
       {compact && <Text bold>airhop</Text>}
       {mark && (
         <Text dimColor wrap="truncate-end">

@@ -43,7 +43,12 @@ export function readPowerSupply(root: string = POWER_SUPPLY_ROOT): PowerSupply {
     if (readAttribute(dir, "scope") === "Device") continue;
     if (type === "Battery") {
       const capacity = Number(readAttribute(dir, "capacity"));
-      if (batteryPercent < 0 && Number.isInteger(capacity) && capacity >= 0 && capacity <= 100) {
+      if (
+        batteryPercent < 0 &&
+        Number.isInteger(capacity) &&
+        capacity >= 0 &&
+        capacity <= 100
+      ) {
         batteryPercent = capacity;
         batteryStatus = readAttribute(dir, "status");
       }

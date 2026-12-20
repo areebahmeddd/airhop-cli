@@ -11,7 +11,11 @@ import {
   type NodeEvent,
   type StatusView,
 } from "../api/protocol";
-import { DaemonGoneError, DaemonUnreachableError, RECONNECT_DELAY_MS } from "../api/rpc-client";
+import {
+  DaemonGoneError,
+  DaemonUnreachableError,
+  RECONNECT_DELAY_MS,
+} from "../api/rpc-client";
 import { RpcError } from "../api/rpc-error";
 import { didYouMean } from "../commands/did-you-mean";
 import { readFileToSend } from "../commands/file-to-send";
@@ -43,7 +47,8 @@ export const ROOM_REPLAY_WINDOW_MS = 5 * 60 * 1000;
 // bell for a burst, however many messages it carries.
 export const BELL_GAP_MS = 3_000;
 
-export type ConnectionState = "connecting" | "connected" | "reconnecting" | "ended";
+export type ConnectionState =
+  "connecting" | "connected" | "reconnecting" | "ended";
 
 export interface Notice {
   text: string;
@@ -78,17 +83,31 @@ export interface ChatScreenModelOptions {
 
 // What Tab completes after a slash, each a command below or, for /hug and
 // /slap, one sent as a message. /msg and /q stay as unlisted aliases.
-export const SLASH_COMMANDS = ["dm", "file", "help", "hug", "join", "leave", "quit", "slap"];
+export const SLASH_COMMANDS = [
+  "dm",
+  "file",
+  "help",
+  "hug",
+  "join",
+  "leave",
+  "quit",
+  "slap",
+];
 
 // Short enough for an 80-column status line.
-const HELP = "/join <link or geohash>  /dm <peer>  /file <path>  /leave  /hug  /slap  /quit";
+const HELP =
+  "/join <link or geohash>  /dm <peer>  /file <path>  /leave  /hug  /slap  /quit";
 
 // A message placed where its time puts it, as the chat store places it: one
 // that arrives late (a sync reply, a slow path over several hops) lands among
 // its own time rather than at the bottom.
-function inTimeOrder(messages: MessageView[], message: MessageView): MessageView[] {
+function inTimeOrder(
+  messages: MessageView[],
+  message: MessageView,
+): MessageView[] {
   let at = messages.length;
-  while (at > 0 && (messages[at - 1]?.timestampMs ?? 0) > message.timestampMs) at -= 1;
+  while (at > 0 && (messages[at - 1]?.timestampMs ?? 0) > message.timestampMs)
+    at -= 1;
   return [...messages.slice(0, at), message, ...messages.slice(at)];
 }
 
@@ -177,7 +196,10 @@ export class ChatScreenModel {
       if (this.options.reconnects && this.state.connection === "reconnecting") {
         // Only a daemon that is not there yet is worth waiting for; one that
         // refuses this user, or anything stranger, will not change.
-        if (error instanceof DaemonUnreachableError && !error.permissionDenied) {
+        if (
+          error instanceof DaemonUnreachableError &&
+          !error.permissionDenied
+        ) {
           this.scheduleReconnect();
         } else {
           this.end(describeError(error));
@@ -210,7 +232,8 @@ export class ChatScreenModel {
       }
       if (this.state.selected === null) {
         const first =
-          this.state.chats.find((chat) => chat.id === "#bluetooth") ?? this.state.chats[0];
+          this.state.chats.find((chat) => chat.id === "#bluetooth") ??
+          this.state.chats[0];
         if (first !== undefined) await this.select(first.id);
       } else {
         await this.loadThread(this.state.selected);
@@ -257,12 +280,15 @@ export class ChatScreenModel {
         if (event.message.chat === this.state.selected) {
           if (!this.state.messages.some((m) => m.id === event.message.id)) {
             this.update({
-              messages: inTimeOrder(this.state.messages, event.message).slice(-THREAD_LIMIT),
+              messages: inTimeOrder(this.state.messages, event.message).slice(
+                -THREAD_LIMIT,
+              ),
             });
           }
           // The thread is open, so what arrives in it is read, as in the app,
           // unless the chat was only just reached and may be passed by.
-          if (!event.message.mine && this.readDwell === null) this.markReadSoon();
+          if (!event.message.mine && this.readDwell === null)
+            this.markReadSoon();
         }
         this.scheduleChats();
         return;
@@ -277,7 +303,9 @@ export class ChatScreenModel {
         return;
       case "message-removed":
         if (event.chat === this.state.selected) {
-          this.update({ messages: this.state.messages.filter((m) => m.id !== event.id) });
+          this.update({
+            messages: this.state.messages.filter((m) => m.id !== event.id),
+          });
         }
         return;
       case "chats":
@@ -311,7 +339,9 @@ export class ChatScreenModel {
       chat === undefined
         ? !message.chat.startsWith("dm:") && !message.chat.startsWith("group:")
         : chat.kind === "public" || chat.kind === "location";
-    return !(publicRoom && Date.now() - message.timestampMs > ROOM_REPLAY_WINDOW_MS);
+    return !(
+      publicRoom && Date.now() - message.timestampMs > ROOM_REPLAY_WINDOW_MS
+    );
   }
 
   private ringBell(): void {
@@ -357,13 +387,18 @@ export class ChatScreenModel {
     const client = this.client;
     if (client === null) return;
     const status = await client.call("status", {});
-    const before = fresh ? null : (this.state.status?.bluetooth.problem ?? null);
+    const before = fresh
+      ? null
+      : (this.state.status?.bluetooth.problem ?? null);
     const problem = status.bluetooth.problem;
     this.update({ status });
     if (problem === before) return;
     if (problem !== null) {
       this.setNotice({ text: RADIO_FIX[problem], tone: "error" });
-    } else if (before !== null && this.state.notice?.text === RADIO_FIX[before]) {
+    } else if (
+      before !== null &&
+      this.state.notice?.text === RADIO_FIX[before]
+    ) {
       this.setNotice(null);
     }
   }
@@ -388,7 +423,8 @@ export class ChatScreenModel {
     this.readMark ??= this.setTimer(() => {
       this.readMark = null;
       // Not a chat reached since, which still owes its dwell.
-      if (this.state.selected === chat && this.readDwell === null) this.markSelectedRead();
+      if (this.state.selected === chat && this.readDwell === null)
+        this.markSelectedRead();
     }, REFRESH_DELAY_MS);
   }
 
@@ -460,7 +496,11 @@ export class ChatScreenModel {
     if (chat === null) return this.fail(NO_CHAT);
     return this.guard(async () => {
       const result = await this.requireClient().call("send", { chat, text });
-      this.setNotice(result.notice === null ? null : { text: result.notice.text, tone: "info" });
+      this.setNotice(
+        result.notice === null
+          ? null
+          : { text: result.notice.text, tone: "info" },
+      );
     });
   }
 
@@ -483,8 +523,12 @@ export class ChatScreenModel {
           const target = joinTarget(argument);
           const result =
             "geohash" in target
-              ? await this.requireClient().call("joinLocation", { geohash: target.geohash })
-              : await this.requireClient().call("joinChannel", { link: target.link });
+              ? await this.requireClient().call("joinLocation", {
+                  geohash: target.geohash,
+                })
+              : await this.requireClient().call("joinChannel", {
+                  link: target.link,
+                });
           await this.loadChats();
           await this.select(result.chat);
         });
@@ -492,7 +536,9 @@ export class ChatScreenModel {
       case "msg":
         if (argument === "") return this.usage("/dm <peer>");
         return this.guard(async () => {
-          const result = await this.requireClient().call("openDm", { peer: argument });
+          const result = await this.requireClient().call("openDm", {
+            peer: argument,
+          });
           await this.loadChats();
           await this.select(result.chat);
         });
@@ -506,7 +552,10 @@ export class ChatScreenModel {
             name: file.name,
             dataBase64: file.dataBase64,
           });
-          this.setNotice({ text: `Sending ${sanitize(file.name)}`, tone: "info" });
+          this.setNotice({
+            text: `Sending ${sanitize(file.name)}`,
+            tone: "info",
+          });
         });
       case "leave":
         if (chat === null) return this.fail(NO_CHAT);
@@ -544,13 +593,16 @@ export class ChatScreenModel {
       return true;
     } catch (error) {
       if (error instanceof DaemonGoneError) return false;
-      const text = error instanceof RpcError ? error.message : describeError(error);
+      const text =
+        error instanceof RpcError ? error.message : describeError(error);
       // A name that fits several says which, as the command line does.
       const matches =
         error instanceof RpcError
           ? (error.data as { matches?: unknown } | undefined)?.matches
           : undefined;
-      const choices = Array.isArray(matches) ? `: ${matches.map(String).join(", ")}` : "";
+      const choices = Array.isArray(matches)
+        ? `: ${matches.map(String).join(", ")}`
+        : "";
       this.setNotice({ text: sanitize(`${text}${choices}`), tone: "error" });
       return false;
     }

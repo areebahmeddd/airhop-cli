@@ -2,7 +2,11 @@ import { chmodSync, mkdirSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DaemonGoneError, DaemonUnreachableError, RpcClient } from "../../src/api/rpc-client";
+import {
+  DaemonGoneError,
+  DaemonUnreachableError,
+  RpcClient,
+} from "../../src/api/rpc-client";
 import { tempDir } from "../temp-dir";
 import { closeServers, fakeHandlers, serve, servers } from "./serve";
 
@@ -16,7 +20,9 @@ describe("RpcClient", () => {
     const client = await RpcClient.connect([socketPath]);
     let closed = false;
     client.onClose(() => (closed = true));
-    const outcome = client.call("markRead", { chat: "x" }).catch((e: unknown) => e);
+    const outcome = client
+      .call("markRead", { chat: "x" })
+      .catch((e: unknown) => e);
     await server.close(socketPath);
     servers.length = 0;
     expect(await outcome).toBeInstanceOf(DaemonGoneError);
@@ -34,7 +40,9 @@ describe("RpcClient", () => {
     const { socketPath } = await serve();
     chmodSync(path.dirname(socketPath), 0o000);
     try {
-      const denied = await RpcClient.connect([socketPath]).catch((e: unknown) => e);
+      const denied = await RpcClient.connect([socketPath]).catch(
+        (e: unknown) => e,
+      );
       expect((denied as DaemonUnreachableError).permissionDenied).toBe(true);
       // Only the service's socket is shared with a group; this one is a user's.
       expect((denied as Error).message).toMatch(/belongs to another user/);
@@ -44,17 +52,23 @@ describe("RpcClient", () => {
   });
 
   // Waits out the client's 10-second hello timeout in real time.
-  it("gives up on a socket that accepts but never answers", { timeout: 15_000 }, async () => {
-    const dir = tempDir();
-    mkdirSync(path.join(dir, "s"));
-    const socketPath = path.join(dir, "s", "silent.sock");
-    const silent = net.createServer(() => {});
-    await new Promise<void>((r) => silent.listen(socketPath, r));
-    try {
-      const error = await RpcClient.connect([socketPath]).catch((e: unknown) => e);
-      expect((error as Error).message).toMatch(/did not answer/);
-    } finally {
-      silent.close();
-    }
-  });
+  it(
+    "gives up on a socket that accepts but never answers",
+    { timeout: 15_000 },
+    async () => {
+      const dir = tempDir();
+      mkdirSync(path.join(dir, "s"));
+      const socketPath = path.join(dir, "s", "silent.sock");
+      const silent = net.createServer(() => {});
+      await new Promise<void>((r) => silent.listen(socketPath, r));
+      try {
+        const error = await RpcClient.connect([socketPath]).catch(
+          (e: unknown) => e,
+        );
+        expect((error as Error).message).toMatch(/did not answer/);
+      } finally {
+        silent.close();
+      }
+    },
+  );
 });

@@ -11,4 +11,6 @@ export interface AudioMode {
   allowsBackgroundRecording?: boolean;
 }
 
-export async function setAudioModeAsync(_mode: Partial<AudioMode>): Promise<void> {}
+export async function setAudioModeAsync(
+  _mode: Partial<AudioMode>,
+): Promise<void> {}

@@ -34,8 +34,13 @@ function encrypted(kind: ChatView["kind"]): boolean {
 
 // The slice of the line to draw so the cursor stays in view: all of it when
 // it fits, else the part ending at the cursor.
-export function visibleRange(chars: string[], cursor: number, room: number): [number, number] {
-  const widthOf = (c: string | undefined): number => (c === undefined ? 0 : stringWidth(c));
+export function visibleRange(
+  chars: string[],
+  cursor: number,
+  room: number,
+): [number, number] {
+  const widthOf = (c: string | undefined): number =>
+    c === undefined ? 0 : stringWidth(c);
   let start = 0;
   if (stringWidth(chars.slice(0, cursor).join("")) >= room) {
     start = cursor;
@@ -54,7 +59,14 @@ export function visibleRange(chars: string[], cursor: number, room: number): [nu
   return [start, end];
 }
 
-export function Composer({ editor, hint, chat, width, row, color }: ComposerProps) {
+export function Composer({
+  editor,
+  hint,
+  chat,
+  width,
+  row,
+  color,
+}: ComposerProps) {
   const { setCursorPosition } = useCursor();
   const limit = chat?.composeLimit ?? null;
   // A command is not a message, and has no limit to count against.
@@ -62,11 +74,15 @@ export function Composer({ editor, hint, chat, width, row, color }: ComposerProp
     limit === null || editor.text.length === 0 || editor.text.startsWith("/")
       ? ""
       : ` ${String(measure(editor.text, limit.unit))}/${String(limit.max)}`;
-  const label = chat === null ? "" : `${clipToWidth(sanitize(chat.label), PROMPT_LABEL_COLUMNS)} `;
+  const label =
+    chat === null
+      ? ""
+      : `${clipToWidth(sanitize(chat.label), PROMPT_LABEL_COLUMNS)} `;
   const mark = chat?.verified === true ? `${VERIFIED_MARK} ` : "";
   const withKind = chat === null ? "" : `${kindWord(chat)} `;
   const kind =
-    width - stringWidth(`${label}${mark}${withKind}> ${count}`) >= MIN_TYPING_COLUMNS
+    width - stringWidth(`${label}${mark}${withKind}> ${count}`) >=
+    MIN_TYPING_COLUMNS
       ? withKind
       : "";
   const sealed = color && chat !== null && encrypted(chat.kind);
@@ -93,7 +109,9 @@ export function Composer({ editor, hint, chat, width, row, color }: ComposerProp
       )}
       <Text dimColor>{"> "}</Text>
       <Text>{shown}</Text>
-      {hint !== "" && hintRoom > 0 && <Text dimColor>{clipToWidth(hint, hintRoom)}</Text>}
+      {hint !== "" && hintRoom > 0 && (
+        <Text dimColor>{clipToWidth(hint, hintRoom)}</Text>
+      )}
       <Box flexGrow={1} />
       <Text dimColor>{count}</Text>
     </Box>

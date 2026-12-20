@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readNodeLocation, writeNodeLocation } from "../../src/storage/node-location";
+import {
+  readNodeLocation,
+  writeNodeLocation,
+} from "../../src/storage/node-location";
 import { useTempStorage } from "../temp-storage";
 
 describe("the node's location", () => {
@@ -17,6 +20,8 @@ describe("the node's location", () => {
 
   it("refuses a place off the globe", () => {
     expect(() => writeNodeLocation({ lat: 91, lng: 0 })).toThrow(RangeError);
-    expect(() => writeNodeLocation({ lat: 0, lng: Number.NaN })).toThrow(RangeError);
+    expect(() => writeNodeLocation({ lat: 0, lng: Number.NaN })).toThrow(
+      RangeError,
+    );
   });
 });

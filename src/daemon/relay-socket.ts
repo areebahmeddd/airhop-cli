@@ -20,7 +20,9 @@ export function installRelaySocket(socks5: Socks5Endpoint | null): void {
   // socks5h, not socks5: the proxy resolves relay names too, so no lookup
   // leaves this machine outside it.
   const agent =
-    socks5 === null ? undefined : new SocksProxyAgent(`socks5h://${formatSocks5(socks5)}`);
+    socks5 === null
+      ? undefined
+      : new SocksProxyAgent(`socks5h://${formatSocks5(socks5)}`);
 
   class RelaySocket extends WebSocket {
     constructor(url: string | URL) {

@@ -14,10 +14,14 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { aliasPlugin, cliRoot } from "./aliases.mjs";
 
-const pkg = JSON.parse(readFileSync(path.join(cliRoot, "package.json"), "utf8"));
+const pkg = JSON.parse(
+  readFileSync(path.join(cliRoot, "package.json"), "utf8"),
+);
 // Airhop's release version lives in app.json; its package.json version is not
 // bumped with releases.
-const airhopApp = JSON.parse(readFileSync(path.join(cliRoot, "airhop", "app.json"), "utf8"));
+const airhopApp = JSON.parse(
+  readFileSync(path.join(cliRoot, "airhop", "app.json"), "utf8"),
+);
 
 const outfile = path.join(cliRoot, "dist", "airhop.mjs");
 // A stale executable or package from an earlier version must not be mistaken
@@ -86,12 +90,16 @@ const doubled = Object.keys(result.metafile.inputs).filter((input) =>
   input.replaceAll("\\", "/").startsWith("airhop/node_modules/"),
 );
 if (doubled.length > 0) {
-  console.error("The bundle took packages from airhop/node_modules; remove it and build again:");
+  console.error(
+    "The bundle took packages from airhop/node_modules; remove it and build again:",
+  );
   for (const input of doubled.slice(0, 20)) console.error(`  ${input}`);
   process.exit(1);
 }
 
-const bytes = result.metafile.outputs[path.relative(cliRoot, outfile).replaceAll("\\", "/")]?.bytes;
+const bytes =
+  result.metafile.outputs[path.relative(cliRoot, outfile).replaceAll("\\", "/")]
+    ?.bytes;
 console.error(
   `dist/airhop.mjs  ${bytes === undefined ? "?" : (bytes / 1024 / 1024).toFixed(2)} MiB`,
 );
@@ -101,15 +109,21 @@ console.error(
 function bundledPackages(inputs) {
   const dirs = new Set();
   for (const input of inputs) {
-    const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(input.replaceAll("\\", "/"));
+    const match = /^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(
+      input.replaceAll("\\", "/"),
+    );
     if (match !== null) dirs.add(path.resolve(cliRoot, match[1]));
   }
   return [...dirs].sort();
 }
 
 function licenseText(dir) {
-  const file = readdirSync(dir).find((name) => /^(licen[cs]e|copying)(\.|$)/i.test(name));
-  return file === undefined ? null : readFileSync(path.join(dir, file), "utf8").trim();
+  const file = readdirSync(dir).find((name) =>
+    /^(licen[cs]e|copying)(\.|$)/i.test(name),
+  );
+  return file === undefined
+    ? null
+    : readFileSync(path.join(dir, file), "utf8").trim();
 }
 
 // Older packages write the license as an object or a list of them, npm's
@@ -118,7 +132,9 @@ function licenseName(meta) {
   const named = meta.license ?? meta.licenses;
   if (named === undefined) return "no license field";
   const all = Array.isArray(named) ? named : [named];
-  return all.map((entry) => (typeof entry === "string" ? entry : entry.type)).join(" OR ");
+  return all
+    .map((entry) => (typeof entry === "string" ? entry : entry.type))
+    .join(" OR ");
 }
 
 const notices = [
@@ -130,11 +146,14 @@ for (const dir of bundledPackages(Object.keys(result.metafile.inputs))) {
   const text = licenseText(dir);
   if (text === null) missing.push(meta.name);
   const license = licenseName(meta);
-  const body = text ?? `The package ships no license file; its package.json declares ${license}.`;
+  const body =
+    text ??
+    `The package ships no license file; its package.json declares ${license}.`;
   notices.push(`${meta.name} ${meta.version} (${license})\n\n${body}`);
 }
 writeFileSync(
   path.join(cliRoot, "dist", "THIRD-PARTY-NOTICES.txt"),
   `${notices.join(`\n\n${"-".repeat(72)}\n\n`)}\n`,
 );
-if (missing.length > 0) console.error(`No license file in: ${missing.join(", ")}`);
+if (missing.length > 0)
+  console.error(`No license file in: ${missing.join(", ")}`);

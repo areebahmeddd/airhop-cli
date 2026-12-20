@@ -14,7 +14,10 @@ import type { Output } from "./output";
 const QUIET_ZONE = 2;
 
 export function qrText(data: string, invert: boolean): string {
-  const { data: modules, size } = encode(data, { ecc: "L", border: QUIET_ZONE });
+  const { data: modules, size } = encode(data, {
+    ecc: "L",
+    border: QUIET_ZONE,
+  });
   // A cell is "lit" when the terminal should draw a block there.
   const lit = (row: number, col: number): boolean => {
     if (row >= size) return !invert;
@@ -36,7 +39,10 @@ export function qrText(data: string, invert: boolean): string {
 
 // A terminal narrower than the code wraps its rows, and the code no longer
 // scans; null when it fits, or when the output is not a terminal.
-export function narrowTerminalNote(drawn: string, columns: number | undefined): string | null {
+export function narrowTerminalNote(
+  drawn: string,
+  columns: number | undefined,
+): string | null {
   const width = Array.from(drawn.split("\n")[0] ?? "").length;
   if (columns === undefined || columns >= width) return null;
   return `The QR code needs ${String(width)} columns and this terminal has ${String(columns)}; widen it to scan the code`;
@@ -45,6 +51,9 @@ export function narrowTerminalNote(drawn: string, columns: number | undefined): 
 export function printQr(output: Output, data: string, invert: boolean): void {
   const drawn = qrText(data, invert);
   output.line(drawn);
-  const note = narrowTerminalNote(drawn, process.stdout.isTTY ? process.stdout.columns : undefined);
+  const note = narrowTerminalNote(
+    drawn,
+    process.stdout.isTTY ? process.stdout.columns : undefined,
+  );
   if (note !== null) output.note(note);
 }

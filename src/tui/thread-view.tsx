@@ -37,12 +37,21 @@ export function revealRow(
   height: number,
 ): number {
   const end = total - scrolledBack;
-  if (row >= end - viewRows(height, scrolledBack) && row < end) return scrolledBack;
+  if (row >= end - viewRows(height, scrolledBack) && row < end)
+    return scrolledBack;
   const back = total - row - viewRows(height, 1);
   return Math.max(0, Math.min(back, total - viewRows(height, 1)));
 }
 
-function SpanText({ span, current, color }: { span: Span; current: boolean; color: boolean }) {
+function SpanText({
+  span,
+  current,
+  color,
+}: {
+  span: Span;
+  current: boolean;
+  color: boolean;
+}) {
   const mark = span.mark === true;
   return (
     <Text
@@ -79,7 +88,8 @@ export function ThreadView({
     >
       {thread.rows.slice(start, end).map((row, index) => {
         const at = start + index;
-        const onCurrent = current !== null && at >= current.from && at < current.to;
+        const onCurrent =
+          current !== null && at >= current.from && at < current.to;
         return (
           <Box key={at} flexShrink={0}>
             <Text wrap="truncate-end">
@@ -87,7 +97,12 @@ export function ThreadView({
               {row.length === 0
                 ? " "
                 : row.map((span, i) => (
-                    <SpanText key={i} span={span} current={onCurrent} color={color} />
+                    <SpanText
+                      key={i}
+                      span={span}
+                      current={onCurrent}
+                      color={color}
+                    />
                   ))}
             </Text>
           </Box>
@@ -96,7 +111,9 @@ export function ThreadView({
       {scrolledBack > 0 && (
         <Box flexShrink={0}>
           <Text dimColor wrap="truncate-end">
-            {newer > 0 ? `  ${String(newer)} newer below; Page Down` : "  More below; Page Down"}
+            {newer > 0
+              ? `  ${String(newer)} newer below; Page Down`
+              : "  More below; Page Down"}
           </Text>
         </Box>
       )}

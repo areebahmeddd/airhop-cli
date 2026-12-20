@@ -21,8 +21,11 @@ function marks(
 }
 
 function peerLine(output: Output, peer: PeerView): string {
-  const link = peer.direct ? output.style("bold", "linked") : output.style("dim", "via mesh");
-  const signal = peer.rssi === null ? "" : output.style("dim", ` ${String(peer.rssi)} dBm`);
+  const link = peer.direct
+    ? output.style("bold", "linked")
+    : output.style("dim", "via mesh");
+  const signal =
+    peer.rssi === null ? "" : output.style("dim", ` ${String(peer.rssi)} dBm`);
   const relay = peer.relay ? output.style("dim", "  relay") : "";
   return `${peer.peerID}  ${sanitize(peer.name)}  ${link}${signal}  ${output.style("dim", formatAgo(peer.lastSeenMs))}${relay}${marks(output, peer)}`;
 }
@@ -38,7 +41,10 @@ function contactLine(output: Output, contact: ContactView): string {
     contact.ownName.length > 0 && contact.ownName !== contact.name
       ? output.style("dim", ` (calls themselves ${sanitize(contact.ownName)})`)
       : "";
-  const keys = contact.keyFingerprint === null ? output.style("yellow", "  no keys yet") : "";
+  const keys =
+    contact.keyFingerprint === null
+      ? output.style("yellow", "  no keys yet")
+      : "";
   return `${contact.peerID}  ${sanitize(contact.name)}${own}${marks(output, { verified: contact.verified, contact: true })}${keys}${reach === "" ? "" : output.style("dim", `  ${reach}`)}`;
 }
 
@@ -54,7 +60,9 @@ function groupLines(output: Output, group: GroupView): string[] {
 }
 
 export function registerPeopleCommands(program: Command): void {
-  const peer = program.command("peer").description("who is on the mesh, and blocking");
+  const peer = program
+    .command("peer")
+    .description("who is on the mesh, and blocking");
 
   examples(
     peer
@@ -62,10 +70,14 @@ export function registerPeopleCommands(program: Command): void {
       .description("peers this node can hear, linked ones first")
       .action(
         action(async (context) => {
-          const peers = await withClient(context, (client) => client.call("peers", {}));
+          const peers = await withClient(context, (client) =>
+            client.call("peers", {}),
+          );
           if (context.output.json) context.output.data(peers);
           else if (peers.length === 0) context.output.note("Nobody nearby yet");
-          else for (const p of peers) context.output.line(peerLine(context.output, p));
+          else
+            for (const p of peers)
+              context.output.line(peerLine(context.output, p));
         }),
       ),
     ["airhop peer list", "airhop peer list --json | jq length"],
@@ -108,25 +120,37 @@ export function registerPeopleCommands(program: Command): void {
     .description("everyone blocked")
     .action(
       action(async (context) => {
-        const blocked = await withClient(context, (client) => client.call("blocked", {}));
+        const blocked = await withClient(context, (client) =>
+          client.call("blocked", {}),
+        );
         if (context.output.json) context.output.data(blocked);
         else if (blocked.length === 0) context.output.note("Nobody is blocked");
-        else for (const b of blocked) context.output.line(`${b.peerID}  ${sanitize(b.name)}`);
+        else
+          for (const b of blocked)
+            context.output.line(`${b.peerID}  ${sanitize(b.name)}`);
       }),
     );
 
-  const contact = program.command("contact").description("people this node knows by key");
+  const contact = program
+    .command("contact")
+    .description("people this node knows by key");
 
   contact
     .command("list", { isDefault: true })
     .description("every contact")
     .action(
       action(async (context) => {
-        const contacts = await withClient(context, (client) => client.call("contacts", {}));
+        const contacts = await withClient(context, (client) =>
+          client.call("contacts", {}),
+        );
         if (context.output.json) context.output.data(contacts);
         else if (contacts.length === 0) {
-          context.output.note("No contacts yet; airhop contact add <code> adds one");
-        } else for (const c of contacts) context.output.line(contactLine(context.output, c));
+          context.output.note(
+            "No contacts yet; airhop contact add <code> adds one",
+          );
+        } else
+          for (const c of contacts)
+            context.output.line(contactLine(context.output, c));
       }),
     );
 
@@ -138,7 +162,9 @@ export function registerPeopleCommands(program: Command): void {
       )
       .action(
         action(async (context, _options, code: string) => {
-          const result = await withClient(context, (client) => client.call("addContact", { code }));
+          const result = await withClient(context, (client) =>
+            client.call("addContact", { code }),
+          );
           if (context.output.json) context.output.data(result);
           else if (result.withKeys) {
             context.output.note(
@@ -157,24 +183,38 @@ export function registerPeopleCommands(program: Command): void {
   examples(
     contact
       .command("verify <peer>")
-      .description("compare safety words with them, in person or on a call, and mark them verified")
-      .option("-y, --yes", "mark verified without asking; only after comparing the words")
+      .description(
+        "compare safety words with them, in person or on a call, and mark them verified",
+      )
+      .option(
+        "-y, --yes",
+        "mark verified without asking; only after comparing the words",
+      )
       .action(
         action(async (context, options, reference: string) => {
           await withClient(context, async (client) => {
             const words = await client.call("safetyWords", { peer: reference });
             const { output } = context;
             if (!output.json || options.yes !== true) {
-              output.note(`Read these to ${sanitize(words.name)}:  ${words.ours.join(" ")}`);
-              output.note(`They should read to you:  ${words.theirs.join(" ")}`);
+              output.note(
+                `Read these to ${sanitize(words.name)}:  ${words.ours.join(" ")}`,
+              );
+              output.note(
+                `They should read to you:  ${words.theirs.join(" ")}`,
+              );
             }
-            const match = await confirm("Do both sets of words match?", options.yes === true);
+            const match = await confirm(
+              "Do both sets of words match?",
+              options.yes === true,
+            );
             if (!match) {
               throw new CommandError(
                 "Not verified. If the words differ, this may not be who you think.",
               );
             }
-            const result = await client.call("verifyContact", { peer: words.peerID });
+            const result = await client.call("verifyContact", {
+              peer: words.peerID,
+            });
             if (output.json) output.data({ ...result, verified: true });
             else output.note(`${sanitize(result.name)} is verified`);
           });
@@ -186,7 +226,9 @@ export function registerPeopleCommands(program: Command): void {
   examples(
     contact
       .command("rename <peer> <name>")
-      .description("call a contact by a name of your own; empty restores theirs")
+      .description(
+        "call a contact by a name of your own; empty restores theirs",
+      )
       .action(
         action(async (context, _options, reference: string, name: string) => {
           const result = await withClient(context, (client) =>
@@ -222,16 +264,21 @@ export function registerPeopleCommands(program: Command): void {
     .description("groups this node is in, and invites waiting")
     .action(
       action(async (context) => {
-        const result = await withClient(context, (client) => client.call("groups", {}));
+        const result = await withClient(context, (client) =>
+          client.call("groups", {}),
+        );
         const { output } = context;
         if (output.json) {
           output.data(result);
           return;
         }
         if (result.groups.length === 0 && result.invites.length === 0) {
-          output.note("No groups yet; airhop group create <name> <members...> starts one");
+          output.note(
+            "No groups yet; airhop group create <name> <members...> starts one",
+          );
         }
-        for (const g of result.groups) for (const line of groupLines(output, g)) output.line(line);
+        for (const g of result.groups)
+          for (const line of groupLines(output, g)) output.line(line);
         if (result.invites.length > 0) {
           output.line(output.style("bold", "Invites"));
           for (const invite of result.invites) {
@@ -264,13 +311,18 @@ export function registerPeopleCommands(program: Command): void {
       .command("add <group> <members...>")
       .description("invite more people; only the creator can")
       .action(
-        action(async (context, _options, reference: string, members: unknown) => {
-          const result = await withClient(context, (client) =>
-            client.call("addGroupMembers", { group: reference, members: members as string[] }),
-          );
-          if (context.output.json) context.output.data(result);
-          else context.output.note("Invited");
-        }),
+        action(
+          async (context, _options, reference: string, members: unknown) => {
+            const result = await withClient(context, (client) =>
+              client.call("addGroupMembers", {
+                group: reference,
+                members: members as string[],
+              }),
+            );
+            if (context.output.json) context.output.data(result);
+            else context.output.note("Invited");
+          },
+        ),
       ),
     ["airhop group add 'night shift' carol dave"],
   );

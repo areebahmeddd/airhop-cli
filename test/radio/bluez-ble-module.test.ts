@@ -2,7 +2,11 @@
 // Airhop gets back, for each path a real adapter would take it down.
 
 import { describe, expect, it, vi } from "vitest";
-import { BluezBleModule, CHARACTERISTIC_UUID } from "../../src/radio/bluez-ble-module";
+import type { Logger } from "../../src/log";
+import {
+  BluezBleModule,
+  CHARACTERISTIC_UUID,
+} from "../../src/radio/bluez-ble-module";
 import {
   DBusError,
   Variant,
@@ -12,8 +16,10 @@ import {
   type RadioBus,
   type SignalMessage,
 } from "../../src/radio/dbus-connection";
-import { ADVERTISEMENT_PATH, CHARACTERISTIC_PATH } from "../../src/radio/gatt-application";
-import type { Logger } from "../../src/log";
+import {
+  ADVERTISEMENT_PATH,
+  CHARACTERISTIC_PATH,
+} from "../../src/radio/gatt-application";
 
 const SERVICE_UUID = "f47b5e2d-4a9e-4c5a-9b3f-8e1d2c3a4b5c";
 const ADAPTER = "/org/bluez/hci0";
@@ -23,7 +29,12 @@ const PHONE_CHAR = `${PHONE}/service0010/char0011`;
 // bluetoothd's unique name on the fake bus.
 const BLUEZ_OWNER = ":1.5";
 
-const quiet: Logger = { error: () => {}, warn: () => {}, info: () => {}, debug: () => {} };
+const quiet: Logger = {
+  error: () => {},
+  warn: () => {},
+  info: () => {},
+  debug: () => {},
+};
 
 class FakeBluez implements RadioBus {
   calls: CallOptions[] = [];
@@ -34,7 +45,10 @@ class FakeBluez implements RadioBus {
   private handlers = new Set<(signal: SignalMessage) => void>();
 
   constructor(
-    adapterInterfaces: string[] = ["org.bluez.GattManager1", "org.bluez.LEAdvertisingManager1"],
+    adapterInterfaces: string[] = [
+      "org.bluez.GattManager1",
+      "org.bluez.LEAdvertisingManager1",
+    ],
   ) {
     const adapter: Record<string, Record<string, Variant>> = {
       "org.bluez.Adapter1": {
@@ -115,7 +129,8 @@ function radio(initial: FakeBluez | null): {
       onError = handler;
       return bus;
     },
-    emit: (event, body) => events.push({ event, body: body as Record<string, unknown> }),
+    emit: (event, body) =>
+      events.push({ event, body: body as Record<string, unknown> }),
     log: quiet,
     readPower: () => ({ batteryPercent: -1, charging: true }),
   });
@@ -129,7 +144,11 @@ function radio(initial: FakeBluez | null): {
   };
 }
 
-function adapterPowered(bus: FakeBluez, powered: boolean, sender = BLUEZ_OWNER): void {
+function adapterPowered(
+  bus: FakeBluez,
+  powered: boolean,
+  sender = BLUEZ_OWNER,
+): void {
   bus.signal(
     {
       path: ADAPTER,
@@ -147,12 +166,21 @@ describe("BluezBleModule", () => {
   it("reads as switched off without a system bus, and picks up one that arrives later", async () => {
     const { module, setBus } = radio(null);
     const state = await module.getRadioState();
-    expect(state).toMatchObject({ supported: true, poweredOn: false, charging: true });
-    await expect(module.startScanning([SERVICE_UUID])).rejects.toMatchObject({ code: "RADIO_OFF" });
+    expect(state).toMatchObject({
+      supported: true,
+      poweredOn: false,
+      charging: true,
+    });
+    await expect(module.startScanning([SERVICE_UUID])).rejects.toMatchObject({
+      code: "RADIO_OFF",
+    });
     expect(module.describe().problem).toBe("no-bus");
 
     setBus(new FakeBluez());
-    expect(await module.getRadioState()).toMatchObject({ supported: true, poweredOn: true });
+    expect(await module.getRadioState()).toMatchObject({
+      supported: true,
+      poweredOn: true,
+    });
     expect(module.describe().problem).toBeNull();
     await module.dispose();
   });
@@ -179,7 +207,9 @@ describe("BluezBleModule", () => {
     const { module } = radio(bus);
     await module.getRadioState();
     expect(module.describe().problem).toBe("no-bluez");
-    await expect(module.startAdvertising(SERVICE_UUID, "0011223344556677")).rejects.toMatchObject({
+    await expect(
+      module.startAdvertising(SERVICE_UUID, "0011223344556677"),
+    ).rejects.toMatchObject({
       code: "RADIO_OFF",
     });
     await module.dispose();
@@ -188,8 +218,13 @@ describe("BluezBleModule", () => {
   it("refuses to advertise as UNSUPPORTED on an adapter with no peripheral role", async () => {
     const bus = new FakeBluez(["org.bluez.GattManager1"]);
     const { module } = radio(bus);
-    expect(await module.getRadioState()).toMatchObject({ supported: true, poweredOn: true });
-    await expect(module.startAdvertising(SERVICE_UUID, "0011223344556677")).rejects.toMatchObject({
+    expect(await module.getRadioState()).toMatchObject({
+      supported: true,
+      poweredOn: true,
+    });
+    await expect(
+      module.startAdvertising(SERVICE_UUID, "0011223344556677"),
+    ).rejects.toMatchObject({
       code: "UNSUPPORTED",
     });
     await module.dispose();
@@ -198,9 +233,13 @@ describe("BluezBleModule", () => {
   it("maps a BlueZ AccessDenied to a denied authorization", async () => {
     const bus = new FakeBluez();
     bus.getManagedObjects = () =>
-      Promise.reject(new DBusError("org.freedesktop.DBus.Error.AccessDenied", "denied"));
+      Promise.reject(
+        new DBusError("org.freedesktop.DBus.Error.AccessDenied", "denied"),
+      );
     const { module } = radio(bus);
-    expect(await module.getRadioState()).toMatchObject({ authorization: "denied" });
+    expect(await module.getRadioState()).toMatchObject({
+      authorization: "denied",
+    });
     expect(module.describe().problem).toBe("access-denied");
     await module.dispose();
   });
@@ -213,7 +252,12 @@ describe("BluezBleModule", () => {
     await module.startScanning([SERVICE_UUID]);
     await settle();
     expect(bus.members()).toEqual(
-      expect.arrayContaining(["SetDiscoveryFilter", "StartDiscovery", "Connect", "StartNotify"]),
+      expect.arrayContaining([
+        "SetDiscoveryFilter",
+        "StartDiscovery",
+        "Connect",
+        "StartNotify",
+      ]),
     );
     const filter = bus.calls.find((c) => c.member === "SetDiscoveryFilter");
     expect(Object.keys(filter?.body?.[0] ?? {})).not.toContain("UUIDs");
@@ -222,8 +266,16 @@ describe("BluezBleModule", () => {
       body: { linkID: "c:11:22:33:44:55:66", role: "central", rssi: -60 },
     });
 
-    await module.writeToLink("c:11:22:33:44:55:66", Buffer.alloc(100).toString("base64"), 0);
-    await module.writeToLink("c:11:22:33:44:55:66", Buffer.alloc(400).toString("base64"), 0);
+    await module.writeToLink(
+      "c:11:22:33:44:55:66",
+      Buffer.alloc(100).toString("base64"),
+      0,
+    );
+    await module.writeToLink(
+      "c:11:22:33:44:55:66",
+      Buffer.alloc(400).toString("base64"),
+      0,
+    );
     await settle();
     const writes = bus.calls.filter((c) => c.member === "WriteValue");
     const typeOf = (c: CallOptions): unknown =>
@@ -291,9 +343,13 @@ describe("BluezBleModule", () => {
       });
     }
     expect(
-      events.filter((e) => e.event === "AirhopBLE.linkConnected").map((e) => e.body.linkID),
+      events
+        .filter((e) => e.event === "AirhopBLE.linkConnected")
+        .map((e) => e.body.linkID),
     ).toEqual(["p:01:01:01:01:01:01", "p:02:02:02:02:02:02"]);
-    await expect(module.writeToLink("p:01:01:01:01:01:01", "AQID", 0)).rejects.toMatchObject({
+    await expect(
+      module.writeToLink("p:01:01:01:01:01:01", "AQID", 0),
+    ).rejects.toMatchObject({
       code: "NOT_SUBSCRIBED",
     });
 
@@ -324,12 +380,19 @@ describe("BluezBleModule", () => {
     write("dev_01_01_01_01_01_01", 517);
     write("dev_02_02_02_02_02_02");
     const linked = events.filter(
-      (e) => e.event === "AirhopBLE.linkConnected" || e.event === "AirhopBLE.linkMaxFrameChanged",
+      (e) =>
+        e.event === "AirhopBLE.linkConnected" ||
+        e.event === "AirhopBLE.linkMaxFrameChanged",
     );
     expect(linked).toEqual([
       {
         event: "AirhopBLE.linkConnected",
-        body: { linkID: "p:01:01:01:01:01:01", role: "peripheral", rssi: -99, maxFrame: 182 },
+        body: {
+          linkID: "p:01:01:01:01:01:01",
+          role: "peripheral",
+          rssi: -99,
+          maxFrame: 182,
+        },
       },
       // Past the MTU, the attribute ceiling.
       {
@@ -339,7 +402,12 @@ describe("BluezBleModule", () => {
       // No MTU passed: the ATT default until an exchange says otherwise.
       {
         event: "AirhopBLE.linkConnected",
-        body: { linkID: "p:02:02:02:02:02:02", role: "peripheral", rssi: -99, maxFrame: 20 },
+        body: {
+          linkID: "p:02:02:02:02:02:02",
+          role: "peripheral",
+          rssi: -99,
+          maxFrame: 20,
+        },
       },
     ]);
     await module.dispose();
@@ -371,7 +439,9 @@ describe("BluezBleModule", () => {
     await Promise.all(writes);
     await settle();
     expect(notify.mock.calls.length).toBeLessThan(2);
-    expect(events.map((e) => e.event)).not.toContain("AirhopBLE.linkDisconnected");
+    expect(events.map((e) => e.event)).not.toContain(
+      "AirhopBLE.linkDisconnected",
+    );
     expect(module.describe().links).toHaveLength(1);
     await module.dispose();
   });
@@ -387,7 +457,10 @@ describe("BluezBleModule", () => {
     // BlueZ would otherwise bring the advertisement back with the adapter,
     // whether or not Airhop still wants it by then.
     await settle();
-    expect(bus.members()).toEqual(["UnregisterAdvertisement", "UnregisterApplication"]);
+    expect(bus.members()).toEqual([
+      "UnregisterAdvertisement",
+      "UnregisterApplication",
+    ]);
     adapterPowered(bus, true);
     bus.calls = [];
     await module.startAdvertising(SERVICE_UUID, "0011223344556677");
@@ -408,10 +481,15 @@ describe("BluezBleModule", () => {
     await module.getRadioState();
     await module.startScanning([SERVICE_UUID]);
     loseBus();
-    expect(events.filter((e) => e.event === "AirhopBLE.adapterStateChanged")).toEqual([
+    expect(
+      events.filter((e) => e.event === "AirhopBLE.adapterStateChanged"),
+    ).toEqual([
       { event: "AirhopBLE.adapterStateChanged", body: { enabled: false } },
     ]);
-    expect(module.describe()).toMatchObject({ scanning: false, poweredOn: false });
+    expect(module.describe()).toMatchObject({
+      scanning: false,
+      poweredOn: false,
+    });
     expect(await module.getRadioState()).toMatchObject({ poweredOn: true });
     await module.dispose();
   });
@@ -431,7 +509,9 @@ describe("BluezBleModule", () => {
       },
       ":1.99",
     );
-    expect(events.filter((e) => e.event === "AirhopBLE.adapterStateChanged")).toEqual([]);
+    expect(
+      events.filter((e) => e.event === "AirhopBLE.adapterStateChanged"),
+    ).toEqual([]);
     expect(module.describe()).toMatchObject({ poweredOn: true, problem: null });
     adapterPowered(bus, false);
     expect(module.describe().poweredOn).toBe(false);
@@ -452,9 +532,9 @@ describe("BluezBleModule", () => {
     expect(module.describe().advertising).toBe(false);
     // Nothing registers again behind Airhop's back.
     expect(bus.members()).not.toContain("RegisterAdvertisement");
-    expect(events.filter((e) => e.event === "AirhopBLE.advertiseFailed")).toEqual([
-      { event: "AirhopBLE.advertiseFailed", body: { errorCode: 4 } },
-    ]);
+    expect(
+      events.filter((e) => e.event === "AirhopBLE.advertiseFailed"),
+    ).toEqual([{ event: "AirhopBLE.advertiseFailed", body: { errorCode: 4 } }]);
     await module.dispose();
   });
 
@@ -464,7 +544,9 @@ describe("BluezBleModule", () => {
     await module.getRadioState();
     adapterPowered(bus, false);
     adapterPowered(bus, false);
-    expect(events.filter((e) => e.event === "AirhopBLE.adapterStateChanged")).toEqual([
+    expect(
+      events.filter((e) => e.event === "AirhopBLE.adapterStateChanged"),
+    ).toEqual([
       { event: "AirhopBLE.adapterStateChanged", body: { enabled: false } },
     ]);
     expect(module.describe().problem).toBe("off");

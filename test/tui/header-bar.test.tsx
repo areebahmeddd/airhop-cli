@@ -20,12 +20,23 @@ describe("HeaderBar", () => {
 
   it("says whether Bluetooth is starting, off or down, and when the daemon is being waited for", () => {
     const radio = (patch: Parameters<typeof status>[0]): string =>
-      renderToString(<HeaderBar status={status(patch)} connection="connected" color={false} />, {
-        columns: 100,
-      });
-    expect(radio({ problem: "off", poweredOn: false })).toContain("Bluetooth off");
+      renderToString(
+        <HeaderBar
+          status={status(patch)}
+          connection="connected"
+          color={false}
+        />,
+        {
+          columns: 100,
+        },
+      );
+    expect(radio({ problem: "off", poweredOn: false })).toContain(
+      "Bluetooth off",
+    );
     expect(radio({ problem: "access-denied" })).toContain("Bluetooth down");
-    expect(radio({ problem: null, poweredOn: false })).toContain("Bluetooth starting");
+    expect(radio({ problem: null, poweredOn: false })).toContain(
+      "Bluetooth starting",
+    );
     const waiting = renderToString(
       <HeaderBar status={null} connection="reconnecting" color={false} />,
       { columns: 100 },

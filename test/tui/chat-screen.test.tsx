@@ -1,11 +1,14 @@
+import type * as Ink from "ink";
+import { render, renderToString } from "ink";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
-import type * as Ink from "ink";
-import { render, renderToString } from "ink";
 import { describe, expect, it, vi } from "vitest";
 import { anchoredScroll, ChatScreen } from "../../src/tui/chat-screen";
-import type { ChatScreenModel, ScreenState } from "../../src/tui/chat-screen-model";
+import type {
+  ChatScreenModel,
+  ScreenState,
+} from "../../src/tui/chat-screen-model";
 import { chat, lines, msg, status } from "../fixtures";
 
 // The screen sizes itself from the terminal, which renderToString does not set.
@@ -32,9 +35,12 @@ describe("ChatScreen", () => {
       getState: () => state,
     } as unknown as ChatScreenModel;
     const out = lines(
-      renderToString(<ChatScreen model={model} color={false} onQuit={() => undefined} />, {
-        columns: 80,
-      }),
+      renderToString(
+        <ChatScreen model={model} color={false} onQuit={() => undefined} />,
+        {
+          columns: 80,
+        },
+      ),
     );
     const rule = out.findIndex((line) => line.startsWith("─"));
     expect(rule).toBe(1);
@@ -65,13 +71,21 @@ describe("ChatScreen's empty thread", () => {
       subscribe: () => () => undefined,
       getState: () => state,
     } as unknown as ChatScreenModel;
-    return renderToString(<ChatScreen model={model} color={false} onQuit={() => undefined} />, {
-      columns: 80,
-    });
+    return renderToString(
+      <ChatScreen model={model} color={false} onQuit={() => undefined} />,
+      {
+        columns: 80,
+      },
+    );
   };
 
   it("is the welcome alone until the node first answers", () => {
-    const out = draw({ connection: "connecting", status: null, chats: [], selected: null });
+    const out = draw({
+      connection: "connecting",
+      status: null,
+      chats: [],
+      selected: null,
+    });
     expect(out).toContain("Joining the mesh…");
     expect(out).not.toContain("─");
     expect(out).not.toContain(">");
@@ -132,13 +146,16 @@ describe("ChatScreen's find", () => {
       ref: () => undefined,
       unref: () => undefined,
     });
-    const app = render(<ChatScreen model={model} color={false} onQuit={() => undefined} />, {
-      stdout: stdout as never,
-      stdin,
-      debug: true,
-      exitOnCtrlC: false,
-      patchConsole: false,
-    });
+    const app = render(
+      <ChatScreen model={model} color={false} onQuit={() => undefined} />,
+      {
+        stdout: stdout as never,
+        stdin,
+        debug: true,
+        exitOnCtrlC: false,
+        patchConsole: false,
+      },
+    );
     const press = async (keys: string): Promise<string[]> => {
       stdin.write(keys);
       await new Promise((resolve) => setTimeout(resolve, 60));
@@ -148,7 +165,9 @@ describe("ChatScreen's find", () => {
   };
   const thread = Array.from({ length: 20 }, (_, i) =>
     msg(`m${String(i + 1)}`, {
-      text: { 3: "north gate", 10: "gate B", 18: "the gate" }[i + 1] ?? `note ${String(i + 1)}`,
+      text:
+        { 3: "north gate", 10: "gate B", 18: "the gate" }[i + 1] ??
+        `note ${String(i + 1)}`,
     }),
   );
   const ESC = "\u001b";

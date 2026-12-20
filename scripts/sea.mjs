@@ -54,7 +54,9 @@ try {
       execArgvExtension: "env",
     }),
   );
-  built = spawnSync(process.execPath, ["--build-sea", config], { stdio: "inherit" });
+  built = spawnSync(process.execPath, ["--build-sea", config], {
+    stdio: "inherit",
+  });
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

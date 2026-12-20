@@ -5,7 +5,13 @@
 
 import stringWidth from "string-width";
 import type { MessageView } from "../api/protocol";
-import { formatTime, messageBody, sanitize, sanitizeText, statusWord } from "../commands/output";
+import {
+  formatTime,
+  messageBody,
+  sanitize,
+  sanitizeText,
+  statusWord,
+} from "../commands/output";
 
 export type SpanStyle = "dim" | "bold" | "plain" | "failed";
 
@@ -31,7 +37,10 @@ const segmenter = new Intl.Segmenter();
 // What a find looks for, as typed, in any case; nothing while it is blank.
 export function findPattern(query: string): RegExp | null {
   if (query.trim() === "") return null;
-  return new RegExp(query.normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
+  return new RegExp(
+    query.normalize("NFC").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    "giu",
+  );
 }
 
 // The text split around each match, the matches marked. Searched in NFC, as
@@ -43,11 +52,13 @@ function marked(raw: string, style: SpanStyle, pattern: RegExp | null): Span[] {
   const spans: Span[] = [];
   let at = 0;
   for (const match of text.matchAll(pattern)) {
-    if (match.index > at) spans.push({ text: text.slice(at, match.index), style });
+    if (match.index > at)
+      spans.push({ text: text.slice(at, match.index), style });
     spans.push({ text: match[0], style, mark: true });
     at = match.index + match[0].length;
   }
-  if (at < text.length || spans.length === 0) spans.push({ text: text.slice(at), style });
+  if (at < text.length || spans.length === 0)
+    spans.push({ text: text.slice(at), style });
   return spans;
 }
 
@@ -58,23 +69,38 @@ export function wrapSpans(spans: Span[], width: number): Row[] {
   const rows: Row[] = [[]];
   let used = 0;
   // Spaces wait for the word after them, so none ends a row.
-  const pending = { text: "", style: "plain" as SpanStyle, mark: false, width: 0 };
+  const pending = {
+    text: "",
+    style: "plain" as SpanStyle,
+    mark: false,
+    width: 0,
+  };
   const newRow = (): void => {
     rows.push([]);
     used = 0;
     pending.text = "";
     pending.width = 0;
   };
-  const put = (text: string, style: SpanStyle, mark: boolean, w: number): void => {
+  const put = (
+    text: string,
+    style: SpanStyle,
+    mark: boolean,
+    w: number,
+  ): void => {
     const row = rows[rows.length - 1];
     const last = row.at(-1);
-    if (last !== undefined && last.style === style && (last.mark === true) === mark) {
+    if (
+      last !== undefined &&
+      last.style === style &&
+      (last.mark === true) === mark
+    ) {
       last.text += text;
     } else row.push(mark ? { text, style, mark } : { text, style });
     used += w;
   };
   const flush = (): void => {
-    if (pending.width > 0) put(pending.text, pending.style, pending.mark, pending.width);
+    if (pending.width > 0)
+      put(pending.text, pending.style, pending.mark, pending.width);
     pending.text = "";
     pending.width = 0;
   };
@@ -117,19 +143,31 @@ export function wrapSpans(spans: Span[], width: number): Row[] {
 }
 
 function messageSpans(message: MessageView, pattern: RegExp | null): Span[] {
-  const time = { text: `${formatTime(message.timestampMs)}  `, style: "dim" } as const;
+  const time = {
+    text: `${formatTime(message.timestampMs)}  `,
+    style: "dim",
+  } as const;
   // A tab moves the terminal's cursor to a stop no width count can know.
   const body = sanitizeText(messageBody(message)).replaceAll("\t", " ");
   if (message.system) return [time, ...marked(body, "dim", pattern)];
   const status = statusWord(message);
   return [
     time,
-    ...marked(message.mine ? "you" : sanitize(message.senderName), "bold", pattern),
+    ...marked(
+      message.mine ? "you" : sanitize(message.senderName),
+      "bold",
+      pattern,
+    ),
     { text: ": ", style: "plain" },
     ...marked(body, "plain", pattern),
     ...(status === null
       ? []
-      : [{ text: ` (${status})`, style: status === "failed" ? "failed" : "dim" } as Span]),
+      : [
+          {
+            text: ` (${status})`,
+            style: status === "failed" ? "failed" : "dim",
+          } as Span,
+        ]),
   ];
 }
 

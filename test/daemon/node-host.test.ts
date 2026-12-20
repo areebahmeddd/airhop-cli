@@ -13,7 +13,9 @@ vi.mock("../../src/radio/dbus-connection", async (importOriginal) => {
   const actual = await importOriginal<typeof DbusConnectionModule>();
   return {
     ...actual,
-    DbusConnection: { system: () => Promise.reject(new Error("no system bus in tests")) },
+    DbusConnection: {
+      system: () => Promise.reject(new Error("no system bus in tests")),
+    },
   };
 });
 
@@ -23,8 +25,8 @@ describe("startNode", () => {
     mkdirSync(dataDir, { recursive: true, mode: 0o700 });
     // As a copy that lost its modes on the way to a new machine leaves it.
     writeFileSync(path.join(dataDir, "keychain.json"), "{}", { mode: 0o644 });
-    await expect(startNode({ dataDir, adapter: null, socks5: null })).rejects.toThrow(
-      /readable by other users .*chmod 600/,
-    );
+    await expect(
+      startNode({ dataDir, adapter: null, socks5: null }),
+    ).rejects.toThrow(/readable by other users .*chmod 600/);
   }, 60_000);
 });

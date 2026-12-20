@@ -14,7 +14,9 @@ describe("didYouMean", () => {
     expect(didYouMean("chanel", ["channel", "chat", "chanels"])).toBe(
       "did you mean channel or chanels?",
     );
-    expect(didYouMean("ab", ["ac", "ad", "ae"])).toBe("did you mean ac, ad or ae?");
+    expect(didYouMean("ab", ["ac", "ad", "ae"])).toBe(
+      "did you mean ac, ad or ae?",
+    );
   });
 
   it("guesses nothing for a word unlike any command", () => {

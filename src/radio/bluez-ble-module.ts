@@ -21,6 +21,7 @@
 // are matched here instead, by advertised UUID or service data.
 
 import type { Spec } from "@bridge/NativeAirhopBLE";
+import { describeError, type Logger } from "../log";
 import {
   ADAPTER_IFACE,
   ADVERTISING_MANAGER_IFACE,
@@ -56,7 +57,6 @@ import { LinkWriteQueue } from "./link-write-queue";
 import { NotifyFanout } from "./notify-fanout";
 import { readPowerSupply, type PowerSupply } from "./power-supply";
 import { RadioError } from "./radio-error";
-import { describeError, type Logger } from "../log";
 
 // Never change: a different characteristic partitions the network. The
 // service UUID arrives from Airhop with each start call.
@@ -124,11 +124,13 @@ const SCAN_CYCLES: Record<string, { onMs: number; offMs: number } | null> = {
   "ultra-low-power": { onMs: 1_000, offMs: 29_000 },
 };
 
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const BASE64 =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 type RadioState = Awaited<ReturnType<Spec["getRadioState"]>>;
 // Why the radio is down, as the status shows it.
-type RadioProblem = "no-bus" | "no-bluez" | "access-denied" | "no-adapter" | "off";
+type RadioProblem =
+  "no-bus" | "no-bluez" | "access-denied" | "no-adapter" | "off";
 
 interface Link {
   linkID: string;
@@ -189,7 +191,10 @@ export class BluezBleModule implements Spec {
   private readonly linkByCharacteristic = new Map<string, string>();
   private readonly dialing = new Set<string>();
   private readonly dialedPeerIDs = new Set<string>();
-  private readonly servicesWaiters = new Map<string, Set<(resolved: boolean) => void>>();
+  private readonly servicesWaiters = new Map<
+    string,
+    Set<(resolved: boolean) => void>
+  >();
   // Dialed devices still connected when they were let go; each is removed
   // from BlueZ once its disconnect lands.
   private readonly pendingForget = new Set<string>();
@@ -252,11 +257,21 @@ export class BluezBleModule implements Spec {
     };
     if (bus === null) {
       this.reportedEnabled = false;
-      return { supported: true, poweredOn: false, authorization: "granted", ...common };
+      return {
+        supported: true,
+        poweredOn: false,
+        authorization: "granted",
+        ...common,
+      };
     }
     if (this.accessDenied) {
       this.reportedEnabled = false;
-      return { supported: true, poweredOn: false, authorization: "denied", ...common };
+      return {
+        supported: true,
+        poweredOn: false,
+        authorization: "denied",
+        ...common,
+      };
     }
     const powered = this.adapterPowered();
     this.reportedEnabled = powered;
@@ -275,7 +290,10 @@ export class BluezBleModule implements Spec {
         throw new RadioError("UNSUPPORTED", "This adapter cannot serve GATT");
       }
       if (!this.objects.has(adapterPath, ADVERTISING_MANAGER_IFACE)) {
-        throw new RadioError("UNSUPPORTED", "This adapter cannot advertise over BLE");
+        throw new RadioError(
+          "UNSUPPORTED",
+          "This adapter cannot advertise over BLE",
+        );
       }
       if (this.advertising) return;
       const epoch = this.radioEpoch;
@@ -291,27 +309,38 @@ export class BluezBleModule implements Spec {
           this.log.debug(`notifications ${notifying ? "on" : "off"}`);
         },
       });
-      const advertisement = new Advertisement(bus, serviceUUID, peerIDBytes(localName), () => {
-        // BlueZ dropped the advertisement on its own (an adapter reset), and
-        // no adapter event may follow. Airhop is told, as Android tells it of
-        // a failed advertiser, and restarts it on its own ladder if the node
-        // should still advertise.
-        if (this.advertisement !== advertisement) return;
-        this.log.info("BlueZ released the advertisement");
-        void this.stopAdvertising()
-          .catch(() => {})
-          .then(() => {
-            this.options.emit(EVT_ADVERTISE_FAILED, { errorCode: ADVERTISE_FAILED_INTERNAL_ERROR });
-          });
-      });
+      const advertisement = new Advertisement(
+        bus,
+        serviceUUID,
+        peerIDBytes(localName),
+        () => {
+          // BlueZ dropped the advertisement on its own (an adapter reset), and
+          // no adapter event may follow. Airhop is told, as Android tells it of
+          // a failed advertiser, and restarts it on its own ladder if the node
+          // should still advertise.
+          if (this.advertisement !== advertisement) return;
+          this.log.info("BlueZ released the advertisement");
+          void this.stopAdvertising()
+            .catch(() => {})
+            .then(() => {
+              this.options.emit(EVT_ADVERTISE_FAILED, {
+                errorCode: ADVERTISE_FAILED_INTERNAL_ERROR,
+              });
+            });
+        },
+      );
       this.advertisement = advertisement;
       this.gatt.export();
       advertisement.export();
       try {
-        await this.call(bus, adapterPath, GATT_MANAGER_IFACE, "RegisterApplication", "oa{sv}", [
-          APP_PATH,
-          {},
-        ]);
+        await this.call(
+          bus,
+          adapterPath,
+          GATT_MANAGER_IFACE,
+          "RegisterApplication",
+          "oa{sv}",
+          [APP_PATH, {}],
+        );
         await this.call(
           bus,
           adapterPath,
@@ -325,7 +354,10 @@ export class BluezBleModule implements Spec {
         throw refusal(error, "Starting advertising");
       }
       if (epoch !== this.radioEpoch) {
-        throw new RadioError("RADIO_OFF", "The radio went away while advertising started");
+        throw new RadioError(
+          "RADIO_OFF",
+          "The radio went away while advertising started",
+        );
       }
       this.advertising = true;
       this.log.info("advertising");
@@ -336,13 +368,15 @@ export class BluezBleModule implements Spec {
     return this.serial(async () => {
       const bus = this.bus;
       const adapterPath = this.adapterPath;
-      if (bus !== null && adapterPath !== null) await this.releasePeripheral(bus, adapterPath);
+      if (bus !== null && adapterPath !== null)
+        await this.releasePeripheral(bus, adapterPath);
       else this.forgetPeripheral();
       // Without the service a connected central has nothing to talk to, so
       // the connection goes too, as it does when Android closes its server.
       // A device this node also dialed keeps its connection for that link.
       for (const link of this.linksOf("peripheral")) {
-        const sharedWithCentral = this.centralLinkOn(link.devicePath) !== undefined;
+        const sharedWithCentral =
+          this.centralLinkOn(link.devicePath) !== undefined;
         this.closeLink(link, "requested");
         if (!sharedWithCentral) void this.disconnectDevice(link.devicePath);
       }
@@ -357,24 +391,35 @@ export class BluezBleModule implements Spec {
       if (this.scanningRequested) return;
       const epoch = this.radioEpoch;
       try {
-        await this.call(bus, adapterPath, ADAPTER_IFACE, "SetDiscoveryFilter", "a{sv}", [
-          {
-            Transport: new Variant("s", "le"),
-            DuplicateData: new Variant("b", false),
-          },
-        ]);
+        await this.call(
+          bus,
+          adapterPath,
+          ADAPTER_IFACE,
+          "SetDiscoveryFilter",
+          "a{sv}",
+          [
+            {
+              Transport: new Variant("s", "le"),
+              DuplicateData: new Variant("b", false),
+            },
+          ],
+        );
         await this.startDiscovery(bus, adapterPath);
       } catch (error) {
         throw refusal(error, "Starting the scan");
       }
       if (epoch !== this.radioEpoch) {
-        throw new RadioError("RADIO_OFF", "The radio went away while the scan started");
+        throw new RadioError(
+          "RADIO_OFF",
+          "The radio went away while the scan started",
+        );
       }
       this.scanningRequested = true;
       this.scheduleCycle();
       this.startMonitor();
       this.log.info("scanning");
-      for (const devicePath of this.objects.devicesOf(adapterPath)) this.considerDevice(devicePath);
+      for (const devicePath of this.objects.devicesOf(adapterPath))
+        this.considerDevice(devicePath);
     });
   }
 
@@ -391,36 +436,58 @@ export class BluezBleModule implements Spec {
       // Stopping the scan drops the links it made, as on Android: Away, a
       // panic wipe and a daemon stopping all come through here and must leave
       // nothing connected, so the disconnects are sent before it returns.
-      await Promise.all(this.linksOf("central").map((link) => this.dropCentral(link)));
+      await Promise.all(
+        this.linksOf("central").map((link) => this.dropCentral(link)),
+      );
     });
   }
 
-  writeToLink(linkID: string, dataBase64: string, ttlMs: number): Promise<number> {
+  writeToLink(
+    linkID: string,
+    dataBase64: string,
+    ttlMs: number,
+  ): Promise<number> {
     if (!BASE64.test(dataBase64)) {
-      return Promise.reject(new RadioError("INVALID_DATA", "Invalid base64 payload"));
+      return Promise.reject(
+        new RadioError("INVALID_DATA", "Invalid base64 payload"),
+      );
     }
     const link = this.links.get(linkID);
     if (link === undefined) {
-      return Promise.reject(new RadioError("UNKNOWN_LINK", `No active link with ID ${linkID}`));
+      return Promise.reject(
+        new RadioError("UNKNOWN_LINK", `No active link with ID ${linkID}`),
+      );
     }
     if (link.role === "peripheral") {
       if (this.gatt === null) {
-        return Promise.reject(new RadioError("NOT_READY", "GATT server not running"));
+        return Promise.reject(
+          new RadioError("NOT_READY", "GATT server not running"),
+        );
       }
       if (!this.gatt.characteristic.isNotifying) {
         return Promise.reject(
-          new RadioError("NOT_SUBSCRIBED", `Central on ${linkID} has notifications off`),
+          new RadioError(
+            "NOT_SUBSCRIBED",
+            `Central on ${linkID} has notifications off`,
+          ),
         );
       }
     }
-    const offer = link.queue.offer(Buffer.from(dataBase64, "base64"), Math.max(0, ttlMs));
+    const offer = link.queue.offer(
+      Buffer.from(dataBase64, "base64"),
+      Math.max(0, ttlMs),
+    );
     switch (offer.kind) {
       case "queued":
         return Promise.resolve(offer.waiting);
       case "full":
-        return Promise.reject(new RadioError("WRITE_BUSY", `Write queue full for link ${linkID}`));
+        return Promise.reject(
+          new RadioError("WRITE_BUSY", `Write queue full for link ${linkID}`),
+        );
       case "closed":
-        return Promise.reject(new RadioError("UNKNOWN_LINK", `No active link with ID ${linkID}`));
+        return Promise.reject(
+          new RadioError("UNKNOWN_LINK", `No active link with ID ${linkID}`),
+        );
     }
   }
 
@@ -436,12 +503,18 @@ export class BluezBleModule implements Spec {
       const next = mode in SCAN_CYCLES ? mode : "balanced";
       if (next === this.powerMode) return;
       this.powerMode = next;
-      if (!this.scanningRequested || this.bus === null || this.adapterPath === null) return;
+      if (
+        !this.scanningRequested ||
+        this.bus === null ||
+        this.adapterPath === null
+      )
+        return;
       // Applying a mode restarts the scan at its new rate, as the contract
       // says.
       this.clearCycle();
       try {
-        if (!this.discovering) await this.startDiscovery(this.bus, this.adapterPath);
+        if (!this.discovering)
+          await this.startDiscovery(this.bus, this.adapterPath);
       } catch (error) {
         throw refusal(error, "Restarting the scan");
       }
@@ -454,7 +527,13 @@ export class BluezBleModule implements Spec {
     const adapterPath = this.adapterPath;
     if (bus === null || adapterPath === null) return false;
     try {
-      await bus.setProperty(BLUEZ, adapterPath, ADAPTER_IFACE, "Powered", new Variant("b", true));
+      await bus.setProperty(
+        BLUEZ,
+        adapterPath,
+        ADAPTER_IFACE,
+        "Powered",
+        new Variant("b", true),
+      );
       return true;
     } catch (error) {
       // Usually rfkill: a soft block only root (or `rfkill unblock bluetooth`)
@@ -504,7 +583,9 @@ export class BluezBleModule implements Spec {
     problem: RadioProblem | null;
   } {
     const adapterProps =
-      this.adapterPath === null ? undefined : this.objects.get(this.adapterPath, ADAPTER_IFACE);
+      this.adapterPath === null
+        ? undefined
+        : this.objects.get(this.adapterPath, ADAPTER_IFACE);
     const poweredOn = this.adapterPowered();
     let problem: RadioProblem | null = null;
     if (this.noSystemBus) problem = "no-bus";
@@ -520,7 +601,10 @@ export class BluezBleModule implements Spec {
       poweredOn,
       advertising: this.advertising,
       scanning: this.scanningRequested,
-      links: [...this.links.values()].map((link) => ({ linkID: link.linkID, role: link.role })),
+      links: [...this.links.values()].map((link) => ({
+        linkID: link.linkID,
+        role: link.role,
+      })),
       problem,
     };
   }
@@ -574,7 +658,9 @@ export class BluezBleModule implements Spec {
     } catch (error) {
       // Logged once per outage, not on every poll that finds it still down.
       if (!this.noSystemBus) {
-        this.log.warn(`no system D-Bus, so no Bluetooth: ${describeError(error)}`);
+        this.log.warn(
+          `no system D-Bus, so no Bluetooth: ${describeError(error)}`,
+        );
       }
       this.noSystemBus = true;
       this.busPromise = null;
@@ -659,7 +745,10 @@ export class BluezBleModule implements Spec {
   }
 
   private onSignal(signal: SignalMessage): void {
-    if (signal.member === "NameOwnerChanged" && signal.interface === "org.freedesktop.DBus") {
+    if (
+      signal.member === "NameOwnerChanged" &&
+      signal.interface === "org.freedesktop.DBus"
+    ) {
       if (signal.sender !== "org.freedesktop.DBus") return;
       const [name, , newOwner] = signal.body as [string, string, string];
       if (name !== BLUEZ) return;
@@ -676,35 +765,50 @@ export class BluezBleModule implements Spec {
         const bus = this.bus;
         if (bus === null) return;
         void this.loadBluez(bus)
-          .catch((error: unknown) => this.log.warn(`reading BlueZ failed: ${describeError(error)}`))
+          .catch((error: unknown) =>
+            this.log.warn(`reading BlueZ failed: ${describeError(error)}`),
+          )
           .then(() => this.announceAdapter());
       }
       return;
     }
-    if (signal.sender !== this.bluezOwner || !signal.path.startsWith("/org/bluez")) return;
+    if (
+      signal.sender !== this.bluezOwner ||
+      !signal.path.startsWith("/org/bluez")
+    )
+      return;
     const change = this.objects.apply(signal);
     if (change !== null) this.onObjectChange(change);
   }
 
   private onObjectChange(change: ObjectChange): void {
     if (change.kind === "added") {
-      if (change.interfaces.includes(ADAPTER_IFACE) && this.adapterPath === null) {
+      if (
+        change.interfaces.includes(ADAPTER_IFACE) &&
+        this.adapterPath === null
+      ) {
         this.adapterPath = this.objects.findAdapter(this.options.adapterName);
-        if (this.adapterPath !== null) this.log.info(`adapter ${this.adapterPath} appeared`);
+        if (this.adapterPath !== null)
+          this.log.info(`adapter ${this.adapterPath} appeared`);
         this.announceAdapter();
       }
-      if (change.interfaces.includes(DEVICE_IFACE)) this.considerDevice(change.path);
+      if (change.interfaces.includes(DEVICE_IFACE))
+        this.considerDevice(change.path);
       return;
     }
     if (change.kind === "removed") {
-      if (change.path === this.adapterPath && change.interfaces.includes(ADAPTER_IFACE)) {
+      if (
+        change.path === this.adapterPath &&
+        change.interfaces.includes(ADAPTER_IFACE)
+      ) {
         this.log.warn(`adapter ${change.path} went away`);
         this.radioGone();
         this.adapterPath = this.objects.findAdapter(this.options.adapterName);
         this.announceAdapter();
         return;
       }
-      if (change.interfaces.includes(DEVICE_IFACE)) this.onDeviceGone(change.path);
+      if (change.interfaces.includes(DEVICE_IFACE))
+        this.onDeviceGone(change.path);
       return;
     }
     if (change.iface === ADAPTER_IFACE && change.path === this.adapterPath) {
@@ -732,7 +836,10 @@ export class BluezBleModule implements Spec {
         const resolved = variantBoolean(props, "ServicesResolved") === true;
         if (resolved) this.settleServices(change.path, true);
       }
-      if ("Connected" in props && variantBoolean(props, "Connected") === false) {
+      if (
+        "Connected" in props &&
+        variantBoolean(props, "Connected") === false
+      ) {
         this.onDeviceGone(change.path);
         return;
       }
@@ -741,7 +848,10 @@ export class BluezBleModule implements Spec {
         if (rssi !== undefined) {
           for (const link of this.links.values()) {
             if (link.devicePath === change.path) {
-              this.options.emit(EVT_RSSI_UPDATED, { linkID: link.linkID, rssi });
+              this.options.emit(EVT_RSSI_UPDATED, {
+                linkID: link.linkID,
+                rssi,
+              });
             }
           }
         }
@@ -762,7 +872,8 @@ export class BluezBleModule implements Spec {
 
   private announceAdapter(): void {
     this.noteState();
-    const enabled = this.bus !== null && !this.accessDenied && this.adapterPowered();
+    const enabled =
+      this.bus !== null && !this.accessDenied && this.adapterPowered();
     if (this.reportedEnabled === null) return;
     if (this.reportedEnabled === enabled) return;
     this.reportedEnabled = enabled;
@@ -771,7 +882,12 @@ export class BluezBleModule implements Spec {
 
   private adapterPowered(): boolean {
     if (this.adapterPath === null) return false;
-    return variantBoolean(this.objects.get(this.adapterPath, ADAPTER_IFACE), "Powered") === true;
+    return (
+      variantBoolean(
+        this.objects.get(this.adapterPath, ADAPTER_IFACE),
+        "Powered",
+      ) === true
+    );
   }
 
   // The adapter is off, gone, or BlueZ itself went away, and every link and
@@ -794,7 +910,10 @@ export class BluezBleModule implements Spec {
 
   // ---- Peripheral role ----
 
-  private async releasePeripheral(bus: RadioBus, adapterPath: string): Promise<void> {
+  private async releasePeripheral(
+    bus: RadioBus,
+    adapterPath: string,
+  ): Promise<void> {
     const advertisement = this.advertisement;
     const gatt = this.gatt;
     // Forgotten first, so the Release BlueZ may send for this unregister is
@@ -808,13 +927,26 @@ export class BluezBleModule implements Spec {
   }
 
   // Refused when nothing is registered, which is the usual case.
-  private async unregisterPeripheral(bus: RadioBus, adapterPath: string): Promise<void> {
-    await this.call(bus, adapterPath, ADVERTISING_MANAGER_IFACE, "UnregisterAdvertisement", "o", [
-      ADVERTISEMENT_PATH,
-    ]).catch(() => {});
-    await this.call(bus, adapterPath, GATT_MANAGER_IFACE, "UnregisterApplication", "o", [
-      APP_PATH,
-    ]).catch(() => {});
+  private async unregisterPeripheral(
+    bus: RadioBus,
+    adapterPath: string,
+  ): Promise<void> {
+    await this.call(
+      bus,
+      adapterPath,
+      ADVERTISING_MANAGER_IFACE,
+      "UnregisterAdvertisement",
+      "o",
+      [ADVERTISEMENT_PATH],
+    ).catch(() => {});
+    await this.call(
+      bus,
+      adapterPath,
+      GATT_MANAGER_IFACE,
+      "UnregisterApplication",
+      "o",
+      [APP_PATH],
+    ).catch(() => {});
   }
 
   // The objects go with the radio or the bus. A GattApplication is bound to
@@ -830,12 +962,16 @@ export class BluezBleModule implements Spec {
   private onPeripheralWrite(request: WriteRequest): void {
     const devicePath = request.devicePath;
     const address =
-      variantString(this.objects.get(devicePath, DEVICE_IFACE), "Address")?.toUpperCase() ??
-      addressFromDevicePath(devicePath);
+      variantString(
+        this.objects.get(devicePath, DEVICE_IFACE),
+        "Address",
+      )?.toUpperCase() ?? addressFromDevicePath(devicePath);
     if (address === null) return;
     const linkID = `p:${address}`;
     const maxFrame =
-      request.mtu === null ? null : Math.min(MAX_ATTRIBUTE_VALUE, request.mtu - ATT_WRITE_OVERHEAD);
+      request.mtu === null
+        ? null
+        : Math.min(MAX_ATTRIBUTE_VALUE, request.mtu - ATT_WRITE_OVERHEAD);
     let link = this.links.get(linkID);
     if (link === undefined) {
       if (this.policy.isBlocked(address)) {
@@ -869,7 +1005,8 @@ export class BluezBleModule implements Spec {
     const linked = [...this.links.values()]
       .filter((link) => link.role === "peripheral")
       .map((link) => link.linkID);
-    if (this.fanout.shouldSend(key, linkID, linked)) gatt.characteristic.notify(data);
+    if (this.fanout.shouldSend(key, linkID, linked))
+      gatt.characteristic.notify(data);
   }
 
   // ---- Central role ----
@@ -877,15 +1014,22 @@ export class BluezBleModule implements Spec {
   private considerDevice(devicePath: string): void {
     if (!this.scanningRequested || this.adapterPath === null) return;
     if (!devicePath.startsWith(`${this.adapterPath}/`)) return;
-    if (this.dialing.has(devicePath) || this.centralLinkOn(devicePath) !== undefined) return;
-    if (this.linksOf("central").length + this.dialing.size >= MAX_CENTRAL_LINKS) return;
+    if (
+      this.dialing.has(devicePath) ||
+      this.centralLinkOn(devicePath) !== undefined
+    )
+      return;
+    if (this.linksOf("central").length + this.dialing.size >= MAX_CENTRAL_LINKS)
+      return;
     const props = this.objects.get(devicePath, DEVICE_IFACE);
     // RSSI is present only while the device is in range of this scan; a
     // device BlueZ merely remembers has none.
     if (variantNumber(props, "RSSI") === undefined) return;
     const address = variantString(props, "Address")?.toUpperCase();
     if (address === undefined) return;
-    const uuids = (variantStrings(props, "UUIDs") ?? []).map((uuid) => uuid.toLowerCase());
+    const uuids = (variantStrings(props, "UUIDs") ?? []).map((uuid) =>
+      uuid.toLowerCase(),
+    );
     let serviceData: Uint8Array | undefined;
     for (const uuid of this.scanUUIDs) {
       serviceData ??= serviceDataFor(props, uuid);
@@ -903,12 +1047,17 @@ export class BluezBleModule implements Spec {
     void this.dial(devicePath, address, peerID);
   }
 
-  private async dial(devicePath: string, address: string, peerID: string | null): Promise<void> {
+  private async dial(
+    devicePath: string,
+    address: string,
+    peerID: string | null,
+  ): Promise<void> {
     const bus = this.bus;
     if (bus === null) return;
     const generation = this.scanGeneration;
     const stillWanted = (): void => {
-      if (generation !== this.scanGeneration || this.bus !== bus) throw new Canceled();
+      if (generation !== this.scanGeneration || this.bus !== bus)
+        throw new Canceled();
     };
     this.dialing.add(devicePath);
     if (peerID !== null) this.dialedPeerIDs.add(peerID);
@@ -925,13 +1074,19 @@ export class BluezBleModule implements Spec {
       } catch (error) {
         // Already connected: the phone dialed this node first, and its GATT
         // client runs over the same connection.
-        if (errorName(error) !== "org.bluez.Error.AlreadyConnected") throw error;
+        if (errorName(error) !== "org.bluez.Error.AlreadyConnected")
+          throw error;
       }
       stillWanted();
-      if (!(await this.waitForServices(devicePath))) throw new Error("services never resolved");
+      if (!(await this.waitForServices(devicePath)))
+        throw new Error("services never resolved");
       stillWanted();
-      const characteristicPath = this.objects.characteristicOf(devicePath, CHARACTERISTIC_UUID);
-      if (characteristicPath === null) throw new Error("no Airhop characteristic");
+      const characteristicPath = this.objects.characteristicOf(
+        devicePath,
+        CHARACTERISTIC_UUID,
+      );
+      if (characteristicPath === null)
+        throw new Error("no Airhop characteristic");
       await bus.call({
         destination: BLUEZ,
         path: characteristicPath,
@@ -941,7 +1096,8 @@ export class BluezBleModule implements Spec {
       stillWanted();
       // The device may have dropped while the subscription was set up, and a
       // link on a dead connection would hold a slot until the monitor reaps it.
-      if (!this.objects.isConnected(devicePath)) throw new Error("disconnected while subscribing");
+      if (!this.objects.isConnected(devicePath))
+        throw new Error("disconnected while subscribing");
       const linkID = `c:${address}`;
       this.openLink({
         linkID,
@@ -956,7 +1112,9 @@ export class BluezBleModule implements Spec {
       if (peerID !== null) this.dialedPeerIDs.delete(peerID);
       if (!(error instanceof Canceled)) {
         this.policy.dialFailed(address);
-        this.log.debug(`dial ${shortAddress(address)} failed: ${describeError(error)}`);
+        this.log.debug(
+          `dial ${shortAddress(address)} failed: ${describeError(error)}`,
+        );
       }
       if (this.peripheralLinkOn(devicePath) === undefined) {
         await this.disconnectDevice(devicePath);
@@ -969,7 +1127,8 @@ export class BluezBleModule implements Spec {
 
   private waitForServices(devicePath: string): Promise<boolean> {
     const props = this.objects.get(devicePath, DEVICE_IFACE);
-    if (variantBoolean(props, "ServicesResolved") === true) return Promise.resolve(true);
+    if (variantBoolean(props, "ServicesResolved") === true)
+      return Promise.resolve(true);
     return new Promise((resolve) => {
       let waiters = this.servicesWaiters.get(devicePath);
       if (waiters === undefined) {
@@ -999,13 +1158,17 @@ export class BluezBleModule implements Spec {
 
   private async writeToPeripheral(link: Link, data: Uint8Array): Promise<void> {
     const bus = this.bus;
-    if (bus === null || link.characteristicPath === null) throw new Error("radio gone");
+    if (bus === null || link.characteristicPath === null)
+      throw new Error("radio gone");
     const mtu =
-      variantNumber(this.objects.get(link.characteristicPath, CHARACTERISTIC_IFACE), "MTU") ??
-      DEFAULT_ATT_MTU;
+      variantNumber(
+        this.objects.get(link.characteristicPath, CHARACTERISTIC_IFACE),
+        "MTU",
+      ) ?? DEFAULT_ATT_MTU;
     // A frame that fits goes unacknowledged; a longer one needs the
     // acknowledged long write, which BlueZ splits for the peer to reassemble.
-    const type = data.length <= mtu - ATT_WRITE_OVERHEAD ? "command" : "request";
+    const type =
+      data.length <= mtu - ATT_WRITE_OVERHEAD ? "command" : "request";
     await bus.call({
       destination: BLUEZ,
       path: link.characteristicPath,
@@ -1020,7 +1183,8 @@ export class BluezBleModule implements Spec {
   private async dropCentral(link: Link): Promise<void> {
     const bus = this.bus;
     const characteristicPath = link.characteristicPath;
-    const sharedWithPeripheral = this.peripheralLinkOn(link.devicePath) !== undefined;
+    const sharedWithPeripheral =
+      this.peripheralLinkOn(link.devicePath) !== undefined;
     this.closeLink(link, "requested");
     if (!sharedWithPeripheral) {
       await this.disconnectDevice(link.devicePath);
@@ -1043,7 +1207,9 @@ export class BluezBleModule implements Spec {
 
   // ---- Links ----
 
-  private openLink(fields: Omit<Link, "queue" | "openedAtMs" | "lastHeardAtMs" | "spoke">): Link {
+  private openLink(
+    fields: Omit<Link, "queue" | "openedAtMs" | "lastHeardAtMs" | "spoke">,
+  ): Link {
     const now = this.now();
     const link: Link = {
       ...fields,
@@ -1056,7 +1222,9 @@ export class BluezBleModule implements Spec {
           else this.notifyCentrals(link.linkID, data);
         },
         () => {
-          this.log.debug(`writes to ${describeLink(link)} keep failing; dropping the link`);
+          this.log.debug(
+            `writes to ${describeLink(link)} keep failing; dropping the link`,
+          );
           if (link.role === "central") void this.dropCentral(link);
           else {
             this.closeLink(link, "lost");
@@ -1071,7 +1239,10 @@ export class BluezBleModule implements Spec {
       this.linkByCharacteristic.set(link.characteristicPath, link.linkID);
     }
     this.startMonitor();
-    const rssi = variantNumber(this.objects.get(link.devicePath, DEVICE_IFACE), "RSSI");
+    const rssi = variantNumber(
+      this.objects.get(link.devicePath, DEVICE_IFACE),
+      "RSSI",
+    );
     this.log.debug(`link ${describeLink(link)} up`);
     this.options.emit(EVT_LINK_CONNECTED, {
       linkID: link.linkID,
@@ -1099,7 +1270,8 @@ export class BluezBleModule implements Spec {
   private closeLink(link: Link, reason: "requested" | "lost"): void {
     if (this.links.get(link.linkID) !== link) return;
     this.links.delete(link.linkID);
-    if (link.characteristicPath !== null) this.linkByCharacteristic.delete(link.characteristicPath);
+    if (link.characteristicPath !== null)
+      this.linkByCharacteristic.delete(link.characteristicPath);
     if (link.peerID !== null) this.dialedPeerIDs.delete(link.peerID);
     link.queue.close();
     if (reason === "lost" && !link.spoke) {
@@ -1117,7 +1289,8 @@ export class BluezBleModule implements Spec {
     for (const link of [...this.links.values()]) {
       if (link.devicePath === devicePath) this.closeLink(link, "lost");
     }
-    if (this.pendingForget.delete(devicePath) || dialed) void this.forgetDevice(devicePath);
+    if (this.pendingForget.delete(devicePath) || dialed)
+      void this.forgetDevice(devicePath);
   }
 
   private linksOf(role: "central" | "peripheral"): Link[] {
@@ -1125,18 +1298,27 @@ export class BluezBleModule implements Spec {
   }
 
   private centralLinkOn(devicePath: string): Link | undefined {
-    return this.linksOf("central").find((link) => link.devicePath === devicePath);
+    return this.linksOf("central").find(
+      (link) => link.devicePath === devicePath,
+    );
   }
 
   private peripheralLinkOn(devicePath: string): Link | undefined {
-    return this.linksOf("peripheral").find((link) => link.devicePath === devicePath);
+    return this.linksOf("peripheral").find(
+      (link) => link.devicePath === devicePath,
+    );
   }
 
   private async disconnectDevice(devicePath: string): Promise<void> {
     const bus = this.bus;
     if (bus === null || !this.objects.isConnected(devicePath)) return;
     await bus
-      .call({ destination: BLUEZ, path: devicePath, interface: DEVICE_IFACE, member: "Disconnect" })
+      .call({
+        destination: BLUEZ,
+        path: devicePath,
+        interface: DEVICE_IFACE,
+        member: "Disconnect",
+      })
       .catch(() => {});
   }
 
@@ -1147,7 +1329,12 @@ export class BluezBleModule implements Spec {
   private async forgetDevice(devicePath: string): Promise<void> {
     const bus = this.bus;
     const adapterPath = this.adapterPath;
-    if (bus === null || adapterPath === null || devicePathOf(devicePath) !== devicePath) return;
+    if (
+      bus === null ||
+      adapterPath === null ||
+      devicePathOf(devicePath) !== devicePath
+    )
+      return;
     const props = this.objects.get(devicePath, DEVICE_IFACE);
     if (props === undefined) return;
     // The Disconnect reply can come before BlueZ reports the device gone.
@@ -1155,19 +1342,25 @@ export class BluezBleModule implements Spec {
       this.pendingForget.add(devicePath);
       return;
     }
-    if (variantBoolean(props, "Paired") === true || variantBoolean(props, "Trusted") === true) {
+    if (
+      variantBoolean(props, "Paired") === true ||
+      variantBoolean(props, "Trusted") === true
+    ) {
       return;
     }
-    await this.call(bus, adapterPath, ADAPTER_IFACE, "RemoveDevice", "o", [devicePath]).catch(
-      () => {},
-    );
+    await this.call(bus, adapterPath, ADAPTER_IFACE, "RemoveDevice", "o", [
+      devicePath,
+    ]).catch(() => {});
   }
 
   // ---- Monitoring ----
 
   private startMonitor(): void {
     if (this.monitorTimer !== null) return;
-    this.monitorTimer = setInterval(() => this.checkLinks(), MONITOR_INTERVAL_MS);
+    this.monitorTimer = setInterval(
+      () => this.checkLinks(),
+      MONITOR_INTERVAL_MS,
+    );
     this.monitorTimer.unref();
   }
 
@@ -1184,14 +1377,20 @@ export class BluezBleModule implements Spec {
     const now = this.now();
     for (const link of [...this.links.values()]) {
       const silentFor = now - link.lastHeardAtMs;
-      const deadline = link.spoke ? INACTIVITY_TIMEOUT_MS : FIRST_TRAFFIC_DEADLINE_MS;
+      const deadline = link.spoke
+        ? INACTIVITY_TIMEOUT_MS
+        : FIRST_TRAFFIC_DEADLINE_MS;
       if (silentFor <= deadline) continue;
       this.log.debug(
         `link ${describeLink(link)} silent for ${String(Math.round(silentFor / 1000))} s`,
       );
       this.closeLink(link, "lost");
       // The connection may still carry this node's other link to the device.
-      if (![...this.links.values()].some((other) => other.devicePath === link.devicePath)) {
+      if (
+        ![...this.links.values()].some(
+          (other) => other.devicePath === link.devicePath,
+        )
+      ) {
         const { devicePath, role } = link;
         void this.disconnectDevice(devicePath).then(() =>
           role === "central" ? this.forgetDevice(devicePath) : undefined,
@@ -1210,7 +1409,8 @@ export class BluezBleModule implements Spec {
       const moved =
         last === null ||
         power.charging !== last.charging ||
-        Math.abs(power.batteryPercent - last.batteryPercent) >= BATTERY_REPORT_STEP;
+        Math.abs(power.batteryPercent - last.batteryPercent) >=
+          BATTERY_REPORT_STEP;
       if (!moved) return;
       this.reportedPower = power;
       this.options.emit(EVT_POWER_STATE, {
@@ -1229,18 +1429,38 @@ export class BluezBleModule implements Spec {
 
   // ---- Discovery ----
 
-  private async startDiscovery(bus: RadioBus, adapterPath: string): Promise<void> {
+  private async startDiscovery(
+    bus: RadioBus,
+    adapterPath: string,
+  ): Promise<void> {
     try {
-      await this.call(bus, adapterPath, ADAPTER_IFACE, "StartDiscovery", "", []);
+      await this.call(
+        bus,
+        adapterPath,
+        ADAPTER_IFACE,
+        "StartDiscovery",
+        "",
+        [],
+      );
     } catch (error) {
       if (errorName(error) !== "org.bluez.Error.InProgress") throw error;
     }
     this.discovering = true;
   }
 
-  private async stopDiscovery(bus: RadioBus, adapterPath: string): Promise<void> {
+  private async stopDiscovery(
+    bus: RadioBus,
+    adapterPath: string,
+  ): Promise<void> {
     this.discovering = false;
-    await this.call(bus, adapterPath, ADAPTER_IFACE, "StopDiscovery", "", []).catch(() => {});
+    await this.call(
+      bus,
+      adapterPath,
+      ADAPTER_IFACE,
+      "StopDiscovery",
+      "",
+      [],
+    ).catch(() => {});
   }
 
   // A duty-cycled mode scans in bursts. BlueZ refusing to resume one is the
@@ -1255,7 +1475,8 @@ export class BluezBleModule implements Spec {
       const next = this.serial(async (): Promise<number | null> => {
         const bus = this.bus;
         const adapterPath = this.adapterPath;
-        if (token !== this.cycleToken || bus === null || adapterPath === null) return null;
+        if (token !== this.cycleToken || bus === null || adapterPath === null)
+          return null;
         if (this.discovering) {
           await this.stopDiscovery(bus, adapterPath);
           return cycle.offMs;
@@ -1273,7 +1494,9 @@ export class BluezBleModule implements Spec {
           if (token !== this.cycleToken) return;
           this.log.warn(`the scan would not resume: ${describeError(error)}`);
           this.scanningRequested = false;
-          this.options.emit(EVT_SCAN_FAILED, { errorCode: SCAN_FAILED_INTERNAL_ERROR });
+          this.options.emit(EVT_SCAN_FAILED, {
+            errorCode: SCAN_FAILED_INTERNAL_ERROR,
+          });
         },
       );
     };
@@ -1293,14 +1516,18 @@ export class BluezBleModule implements Spec {
   private async readyRadio(): Promise<{ bus: RadioBus; adapterPath: string }> {
     const bus = await this.ensureRadio();
     if (this.accessDenied) {
-      throw new RadioError("PERMISSION_DENIED", "The system bus refuses BlueZ to this user");
+      throw new RadioError(
+        "PERMISSION_DENIED",
+        "The system bus refuses BlueZ to this user",
+      );
     }
     // An adapter missing now may be a USB radio replugged a moment from now,
     // so it reads as off rather than as hardware this node will never have.
     if (bus === null || this.adapterPath === null) {
       throw new RadioError("RADIO_OFF", "No Bluetooth adapter");
     }
-    if (!this.adapterPowered()) throw new RadioError("RADIO_OFF", "Bluetooth is switched off");
+    if (!this.adapterPowered())
+      throw new RadioError("RADIO_OFF", "Bluetooth is switched off");
     return { bus, adapterPath: this.adapterPath };
   }
 
@@ -1312,7 +1539,14 @@ export class BluezBleModule implements Spec {
     signature: string,
     body: unknown[],
   ): Promise<unknown[]> {
-    return bus.call({ destination: BLUEZ, path, interface: iface, member, signature, body });
+    return bus.call({
+      destination: BLUEZ,
+      path,
+      interface: iface,
+      member,
+      signature,
+      body,
+    });
   }
 
   private serial<T>(task: () => Promise<T>): Promise<T> {
@@ -1325,20 +1559,30 @@ export class BluezBleModule implements Spec {
 function isAccessDenied(error: unknown): boolean {
   const name = errorName(error);
   return (
-    name === "org.freedesktop.DBus.Error.AccessDenied" || name === "org.bluez.Error.NotAuthorized"
+    name === "org.freedesktop.DBus.Error.AccessDenied" ||
+    name === "org.bluez.Error.NotAuthorized"
   );
 }
 
 function refusal(error: unknown, action: string): RadioError {
   if (error instanceof RadioError) return error;
   if (isAccessDenied(error)) {
-    return new RadioError("PERMISSION_DENIED", `${action}: the system bus refused`);
+    return new RadioError(
+      "PERMISSION_DENIED",
+      `${action}: the system bus refused`,
+    );
   }
   const name = errorName(error);
-  if (name === "org.bluez.Error.NotReady" || name === "org.freedesktop.DBus.Error.ServiceUnknown") {
+  if (
+    name === "org.bluez.Error.NotReady" ||
+    name === "org.freedesktop.DBus.Error.ServiceUnknown"
+  ) {
     return new RadioError("RADIO_OFF", `${action}: Bluetooth is not ready`);
   }
-  return new RadioError("BLE_ERROR", `${action} failed: ${describeError(error)}`);
+  return new RadioError(
+    "BLE_ERROR",
+    `${action} failed: ${describeError(error)}`,
+  );
 }
 
 // The 8-byte peer ID (16 hex characters) Airhop passes as the local name, for

@@ -1,7 +1,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { acquireProcessLock, LockHeldError } from "../../src/daemon/process-lock";
+import {
+  acquireProcessLock,
+  LockHeldError,
+} from "../../src/daemon/process-lock";
 import { tempDir } from "../temp-dir";
 
 const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();

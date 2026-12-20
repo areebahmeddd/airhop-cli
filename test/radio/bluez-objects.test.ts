@@ -26,7 +26,10 @@ describe("BluezObjects", () => {
       path: "/",
       interface: "org.freedesktop.DBus.ObjectManager",
       member: "InterfacesAdded",
-      body: [dev, { "org.bluez.Device1": { Connected: new Variant("b", false) } }],
+      body: [
+        dev,
+        { "org.bluez.Device1": { Connected: new Variant("b", false) } },
+      ],
     });
     objects.apply({
       sender: ":1.1",
@@ -43,7 +46,9 @@ describe("BluezObjects", () => {
       ],
     });
     expect(objects.devicesOf("/org/bluez/hci0")).toEqual([dev]);
-    expect(objects.characteristicOf(dev, "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d")).toBe(char);
+    expect(
+      objects.characteristicOf(dev, "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d"),
+    ).toBe(char);
     expect(objects.isConnected(dev)).toBe(false);
 
     const change = objects.apply({

@@ -12,7 +12,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { cliRoot } from "./aliases.mjs";
 
-const TEXT_FILE = /\.(ts|tsx|js|mjs|cjs|mts|json|md|ya?ml|sh|service|sysusers)$|(^|\/)debian\//;
+const TEXT_FILE =
+  /\.(ts|tsx|js|mjs|cjs|mts|json|md|ya?ml|sh|service|sysusers)$|(^|\/)debian\//;
 
 // Top-level folders not authored here: dependencies, build output, and the
 // Airhop submodule, which checks itself.
@@ -21,7 +22,10 @@ const SKIPPED = new Set(["node_modules", "airhop", "dist", "coverage", ".git"]);
 // Numeric, because this file is subject to its own rule. Tab, newline and
 // carriage return are the only invisibles a text file needs.
 const FORBIDDEN = [
-  { name: "control character", ranges: [[0x00, 0x08], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f]] },
+  {
+    name: "control character",
+    ranges: [[0x00, 0x08], [0x0b, 0x0c], [0x0e, 0x1f], [0x7f]],
+  },
   {
     name: "bidirectional override",
     ranges: [
@@ -29,7 +33,10 @@ const FORBIDDEN = [
       [0x2066, 0x2069],
     ],
   },
-  { name: "zero-width character", ranges: [[0x200b, 0x200f], [0x2060], [0xfeff]] },
+  {
+    name: "zero-width character",
+    ranges: [[0x200b, 0x200f], [0x2060], [0xfeff]],
+  },
 ];
 
 function forbiddenName(codePoint) {
@@ -66,7 +73,11 @@ for (const file of files) {
       const name = forbiddenName(line.charCodeAt(column));
       if (name === null) continue;
       found += 1;
-      const hex = line.charCodeAt(column).toString(16).toUpperCase().padStart(4, "0");
+      const hex = line
+        .charCodeAt(column)
+        .toString(16)
+        .toUpperCase()
+        .padStart(4, "0");
       console.error(
         `${file}:${index + 1}:${column + 1}: ${name} U+${hex}; write the escape instead`,
       );

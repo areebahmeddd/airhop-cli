@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_EDITOR, editLine, measure, type EditorState } from "../../src/tui/line-editor";
+import {
+  EMPTY_EDITOR,
+  editLine,
+  measure,
+  type EditorState,
+} from "../../src/tui/line-editor";
 
-function type(state: EditorState, text: string, fits?: (t: string) => boolean): EditorState {
+function type(
+  state: EditorState,
+  text: string,
+  fits?: (t: string) => boolean,
+): EditorState {
   return editLine(state, { kind: "insert", text }, fits);
 }
 
@@ -31,8 +40,14 @@ describe("line editing", () => {
     expect(s.text).toBe("one two ");
     s = editLine(s, { kind: "word-left" });
     expect(s.cursor).toBe(4);
-    expect(editLine(s, { kind: "clear-before" })).toEqual({ text: "two ", cursor: 0 });
-    expect(editLine(s, { kind: "clear-after" })).toEqual({ text: "one ", cursor: 4 });
+    expect(editLine(s, { kind: "clear-before" })).toEqual({
+      text: "two ",
+      cursor: 0,
+    });
+    expect(editLine(s, { kind: "clear-after" })).toEqual({
+      text: "one ",
+      cursor: 4,
+    });
   });
 
   it("flattens a pasted line break and drops control characters", () => {
@@ -44,6 +59,8 @@ describe("line editing", () => {
     expect(type(EMPTY_EDITOR, "abcdefgh", fits).text).toBe("abcde");
     expect(type({ text: "abcd", cursor: 4 }, "é", fits).text).toBe("abcd");
     const big = "x".repeat(50_000);
-    expect(type(EMPTY_EDITOR, big, (t) => t.length <= 1200).text.length).toBe(1200);
+    expect(type(EMPTY_EDITOR, big, (t) => t.length <= 1200).text.length).toBe(
+      1200,
+    );
   });
 });

@@ -66,13 +66,18 @@ export function readNetworkState(
   for (const [name, addresses] of Object.entries(interfaces)) {
     if (HOST_ONLY.test(name)) continue;
     const usable = (addresses ?? []).some(
-      (a) => !a.internal && !(a.family === "IPv6" && a.address.startsWith("fe80:")),
+      (a) =>
+        !a.internal && !(a.family === "IPv6" && a.address.startsWith("fe80:")),
     );
     if (usable) present.add(typeOfInterface(name));
   }
   const type = PRIORITY.find((t) => present.has(t));
   if (type === undefined) {
-    return { type: NetworkStateType.NONE, isConnected: false, isInternetReachable: false };
+    return {
+      type: NetworkStateType.NONE,
+      isConnected: false,
+      isInternetReachable: false,
+    };
   }
   // A routable address is the most Node can see; whether a relay answers is
   // the relay pool's own question.

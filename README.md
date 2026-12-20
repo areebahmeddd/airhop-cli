@@ -22,7 +22,7 @@ It runs [Airhop's protocol](https://github.com/areebahmeddd/airhop/blob/main/doc
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Identity | A nickname, fingerprint, safety words and a contact code drawn as a QR code a phone can scan                                          |
 | Chats    | The public `#bluetooth` room, location channels, private channels, private groups, and DMs, over Nostr when out of Bluetooth range    |
-| Files    | Sends any file up to 1 MiB. Received files, photos and voice notes are saved to `downloads/`                                          |
+| Files    | Sends and receives photos, videos, voice notes and anything else up to 1 MiB. What arrives is saved to `downloads/`                   |
 | Roles    | Every node relays and carries mail. Gateway lends its internet to phones nearby, and bridge links this area's `#bluetooth` to another |
 | Safety   | Blocking, contacts verified by safety words, and `airhop wipe` to erase the node                                                      |
 
@@ -38,7 +38,7 @@ Some of the app's features are for a phone. The node handles them like this:
 | Wi-Fi Aware and LAN links                   | Bluetooth and the internet only                                         |
 | Built-in Tor                                | The system's Tor, through `--socks5` ([Configuration](#configuration))  |
 | Disappearing timers                         | Set from the other side, and followed on the node                       |
-| Forwarding and retry                        | None. Send a failed message again to retry it                           |
+| Forwarding and retry                        | None. Send a failed message again                                       |
 | The Cashu wallet and moving to a new device | None                                                                    |
 | Languages                                   | English only                                                            |
 

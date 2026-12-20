@@ -61,7 +61,14 @@ export interface ChatView {
 }
 
 export type MessageStatusView =
-  "sending" | "sent" | "carried" | "queued" | "delivered" | "read" | "failed" | "reclaimed";
+  | "sending"
+  | "sent"
+  | "carried"
+  | "queued"
+  | "delivered"
+  | "read"
+  | "failed"
+  | "reclaimed";
 
 export interface AttachmentView {
   type: "image" | "voice" | "document" | "video";
@@ -207,7 +214,8 @@ export interface RelaysUpdate {
   discovery?: boolean;
 }
 
-export type RadioProblem = "no-bus" | "no-bluez" | "access-denied" | "no-adapter" | "off";
+export type RadioProblem =
+  "no-bus" | "no-bluez" | "access-denied" | "no-adapter" | "off";
 
 export interface StatusView {
   apiVersion: number;
@@ -263,7 +271,10 @@ export type NodeEvent =
   | { type: "shutdown"; reason: "stopping" | "wiped" };
 
 export interface Methods {
-  hello: { params: { client: string }; result: { apiVersion: number; version: string } };
+  hello: {
+    params: { client: string };
+    result: { apiVersion: number; version: string };
+  };
   status: { params: Record<string, never>; result: StatusView };
   identity: { params: Record<string, never>; result: IdentityView };
   safetyWords: {
@@ -282,7 +293,12 @@ export interface Methods {
     result: { message: MessageView; notice: SendNoticeView | null };
   };
   sendFile: {
-    params: { chat: string; name: string; dataBase64: string; mimeType?: string };
+    params: {
+      chat: string;
+      name: string;
+      dataBase64: string;
+      mimeType?: string;
+    };
     result: { message: MessageView };
   };
   getFile: {
@@ -298,10 +314,19 @@ export interface Methods {
   };
   inviteLink: { params: { chat: string }; result: ChatRef & { link: string } };
   leave: { params: { chat: string }; result: ChatRef };
-  groups: { params: Record<string, never>; result: { groups: GroupView[]; invites: InviteView[] } };
+  groups: {
+    params: Record<string, never>;
+    result: { groups: GroupView[]; invites: InviteView[] };
+  };
   createGroup: { params: { name: string; members: string[] }; result: ChatRef };
-  addGroupMembers: { params: { group: string; members: string[] }; result: ChatRef };
-  removeGroupMember: { params: { group: string; member: string }; result: ChatRef };
+  addGroupMembers: {
+    params: { group: string; members: string[] };
+    result: ChatRef;
+  };
+  removeGroupMember: {
+    params: { group: string; member: string };
+    result: ChatRef;
+  };
   acceptInvite: { params: { invite: string }; result: ChatRef };
   declineInvite: { params: { invite: string }; result: { invite: string } };
   contacts: { params: Record<string, never>; result: ContactView[] };
@@ -309,15 +334,24 @@ export interface Methods {
     params: { code: string };
     result: { peerID: string; name: string; withKeys: boolean };
   };
-  verifyContact: { params: { peer: string }; result: { peerID: string; name: string } };
+  verifyContact: {
+    params: { peer: string };
+    result: { peerID: string; name: string };
+  };
   renameContact: {
     params: { peer: string; name: string };
     result: { peerID: string; name: string };
   };
   removeContact: { params: { peer: string }; result: { peerID: string } };
-  blocked: { params: Record<string, never>; result: { peerID: string; name: string }[] };
+  blocked: {
+    params: Record<string, never>;
+    result: { peerID: string; name: string }[];
+  };
   block: { params: { peer: string }; result: { peerID: string; name: string } };
-  unblock: { params: { peer: string }; result: { peerID: string; name: string } };
+  unblock: {
+    params: { peer: string };
+    result: { peerID: string; name: string };
+  };
   settings: { params: Record<string, never>; result: SettingsView };
   updateSettings: { params: SettingsUpdate; result: SettingsView };
   relays: { params: Record<string, never>; result: RelaysView };

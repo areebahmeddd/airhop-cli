@@ -13,20 +13,22 @@ import {
   type RemoteMediaKind,
 } from "@core/mesh/wire/message-interaction";
 import { PRIVATE_MESSAGE_MAX_CONTENT_BYTES } from "@core/mesh/wire/noise-payload";
-import { isPublicRoom, PUBLIC_MESSAGE_MAX_CHARS } from "@features/chat/compose-budget";
+import {
+  isPublicRoom,
+  PUBLIC_MESSAGE_MAX_CHARS,
+} from "@features/chat/compose-budget";
 import { stripIsolates, t } from "@i18n";
+import { hexToBytes } from "@noble/hashes/utils.js";
 import { useBlockedStore } from "@store/blocked-store";
 import type { ChatMessage } from "@store/chat-store";
 import { useChatStore } from "@store/chat-store";
-import { isVerified, useContactsStore, type Contact } from "@store/contacts-store";
+import {
+  isVerified,
+  useContactsStore,
+  type Contact,
+} from "@store/contacts-store";
 import type { StoredGroup } from "@store/group-store";
 import { isPerson, usePeerStore, type NearbyPeer } from "@store/peer-store";
-import { channelLabel, conversationDisplayName } from "@utils/conversation-display-name";
-import { lastActivityMs } from "@utils/conversation-order";
-import { messagePreviewText } from "@utils/message-preview";
-import { messageBody, messageText } from "@utils/message-text";
-import { previewRow } from "@utils/thread-interactions";
-import { resolveDisplayName, resolvePeerOwnName } from "@utils/peer-display-name";
 import {
   GEO_CHANNEL_PRECISION,
   groupChannel,
@@ -35,7 +37,18 @@ import {
   isManualGeoChannel,
   peerIDOfDm,
 } from "@utils/channel-key";
-import { hexToBytes } from "@noble/hashes/utils.js";
+import {
+  channelLabel,
+  conversationDisplayName,
+} from "@utils/conversation-display-name";
+import { lastActivityMs } from "@utils/conversation-order";
+import { messagePreviewText } from "@utils/message-preview";
+import { messageBody, messageText } from "@utils/message-text";
+import {
+  resolveDisplayName,
+  resolvePeerOwnName,
+} from "@utils/peer-display-name";
+import { previewRow } from "@utils/thread-interactions";
 import type {
   AttachmentView,
   ChatKind,
@@ -50,14 +63,18 @@ import { savedPathFor } from "./downloads";
 export function chatKind(channel: string): ChatKind {
   if (isDmChannel(channel)) return "dm";
   if (isGroupChannel(channel)) return "group";
-  if (isManualGeoChannel(channel) || channel in GEO_CHANNEL_PRECISION) return "location";
-  if (useChatStore.getState().channelKeys[channel] !== undefined) return "private";
+  if (isManualGeoChannel(channel) || channel in GEO_CHANNEL_PRECISION)
+    return "location";
+  if (useChatStore.getState().channelKeys[channel] !== undefined)
+    return "private";
   return "public";
 }
 
 export function chatLabel(channel: string): string {
-  if (isDmChannel(channel)) return stripIsolates(resolveDisplayName(peerIDOfDm(channel)));
-  if (isGroupChannel(channel)) return stripIsolates(conversationDisplayName(channel));
+  if (isDmChannel(channel))
+    return stripIsolates(resolveDisplayName(peerIDOfDm(channel)));
+  if (isGroupChannel(channel))
+    return stripIsolates(conversationDisplayName(channel));
   return stripIsolates(channelLabel(channel));
 }
 
@@ -72,13 +89,16 @@ export function chatView(channel: string): ChatView {
     unread: chat.unreadCounts[channel] ?? 0,
     muted: chat.mutedChannels.includes(channel),
     pinned: chat.pinnedChannels.includes(channel),
-    overInternet: chatKind(channel) === "location" || chat.channelReach[channel] === "ble+nostr",
+    overInternet:
+      chatKind(channel) === "location" ||
+      chat.channelReach[channel] === "ble+nostr",
     teleported: isManualGeoChannel(channel),
     verified:
       isDmChannel(channel) &&
       isVerified(useContactsStore.getState().getContact(peerIDOfDm(channel))),
     lastActivityMs: lastActivityMs(channel, chat.messages),
-    preview: last === undefined ? null : stripIsolates(messagePreviewText(last)),
+    preview:
+      last === undefined ? null : stripIsolates(messagePreviewText(last)),
     composeLimit: composeLimit(channel),
   };
 }
@@ -88,7 +108,9 @@ export function chatView(channel: string): ChatView {
 // cannot build a packet nothing will carry.
 export const SEALED_MESSAGE_MAX_CHARS = 2000;
 
-export function composeLimit(channel: string): NonNullable<ChatView["composeLimit"]> {
+export function composeLimit(
+  channel: string,
+): NonNullable<ChatView["composeLimit"]> {
   if (isDmChannel(channel)) {
     return { max: PRIVATE_MESSAGE_MAX_CONTENT_BYTES, unit: "bytes" };
   }
@@ -105,11 +127,12 @@ export function isThreadRow(msg: ChatMessage): boolean {
   return parseReaction(msg.text) === null;
 }
 
-const REMOTE_ATTACHMENT_TYPE: Record<RemoteMediaKind, AttachmentView["type"]> = {
-  image: "image",
-  audio: "voice",
-  file: "document",
-};
+const REMOTE_ATTACHMENT_TYPE: Record<RemoteMediaKind, AttachmentView["type"]> =
+  {
+    image: "image",
+    audio: "voice",
+    file: "document",
+  };
 
 // A photo, voice note or file sent over the internet arrives as a marker
 // holding its URL and key, a capability to the plaintext. The node never
@@ -218,7 +241,10 @@ export function contactView(contact: Contact): ContactView {
   };
 }
 
-export function groupView(group: StoredGroup, myFingerprint: string): GroupView {
+export function groupView(
+  group: StoredGroup,
+  myFingerprint: string,
+): GroupView {
   return {
     chat: groupChannel(group.groupID),
     name: stripIsolates(group.name),

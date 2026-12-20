@@ -5,6 +5,9 @@ export interface SetStringOptions {
   android?: { isSensitive?: boolean };
 }
 
-export async function setStringAsync(_text: string, _options?: SetStringOptions): Promise<boolean> {
+export async function setStringAsync(
+  _text: string,
+  _options?: SetStringOptions,
+): Promise<boolean> {
   return true;
 }

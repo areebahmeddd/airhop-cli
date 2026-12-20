@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { applyCompletion, completionsFor } from "../../src/tui/completion";
 
-const at = (text: string, cursor = Array.from(text).length) => ({ text, cursor });
+const at = (text: string, cursor = Array.from(text).length) => ({
+  text,
+  cursor,
+});
 const NAMES = ["alice", "Alan", "bob"];
 
 describe("completionsFor", () => {
@@ -20,12 +23,17 @@ describe("completionsFor", () => {
     });
     expect(completionsFor(at("/dm b"), NAMES)?.options).toEqual(["bob"]);
     expect(completionsFor(at("/dm "), NAMES)?.options).toEqual(NAMES);
-    expect(completionsFor(at("/hug a"), NAMES)?.options).toEqual(["alice", "Alan"]);
+    expect(completionsFor(at("/hug a"), NAMES)?.options).toEqual([
+      "alice",
+      "Alan",
+    ]);
     expect(completionsFor(at("hello b"), NAMES)).toBeNull();
   });
 
   it("completes the word before the cursor, not the line's last", () => {
-    expect(completionsFor(at("@b and more", 2), NAMES)?.options).toEqual(["@bob"]);
+    expect(completionsFor(at("@b and more", 2), NAMES)?.options).toEqual([
+      "@bob",
+    ]);
   });
 });
 

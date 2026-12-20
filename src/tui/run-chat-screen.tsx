@@ -21,7 +21,10 @@ interface Backend {
 
 // With no daemon answering, the node starts on the first connect, so the
 // screen is already up while it does.
-async function backend(context: CommandContext, onNodeDone: () => void): Promise<Backend> {
+async function backend(
+  context: CommandContext,
+  onNodeDone: () => void,
+): Promise<Backend> {
   try {
     const first = await context.connect();
     let handed = false;
@@ -35,7 +38,8 @@ async function backend(context: CommandContext, onNodeDone: () => void): Promise
       daemon: () => null,
     };
   } catch (error) {
-    if (!(error instanceof DaemonUnreachableError) || error.permissionDenied) throw error;
+    if (!(error instanceof DaemonUnreachableError) || error.permissionDenied)
+      throw error;
   }
   let daemon: RunningDaemon | null = null;
   return {
@@ -96,7 +100,11 @@ export async function runChatScreen(context: CommandContext): Promise<void> {
   if (lastLog !== null) screenModel.pushLog(lastLog);
 
   const instance = render(
-    <ChatScreen model={screenModel} color={context.output.color} onQuit={quit} />,
+    <ChatScreen
+      model={screenModel}
+      color={context.output.color}
+      onQuit={quit}
+    />,
     {
       alternateScreen: true,
       exitOnCtrlC: false,

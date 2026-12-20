@@ -1,22 +1,37 @@
 // Conversations: listing, reading, writing, joining and leaving them, and the
 // files that travel in them.
 
+import type { Command } from "commander";
 import { writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Command } from "commander";
 import type { ApiClient } from "../api/api-client";
-import { MAX_READ_LIMIT, type ChatView, type MessageView } from "../api/protocol";
-import { DaemonGoneError, DaemonUnreachableError, RECONNECT_DELAY_MS } from "../api/rpc-client";
+import {
+  MAX_READ_LIMIT,
+  type ChatView,
+  type MessageView,
+} from "../api/protocol";
+import {
+  DaemonGoneError,
+  DaemonUnreachableError,
+  RECONNECT_DELAY_MS,
+} from "../api/rpc-client";
+import { clipToWidth } from "../tui/clip-to-width";
 import { action, withClient, type CommandContext } from "./context";
 import { examples } from "./examples";
 import { CommandError, ExitCode } from "./exit-codes";
 import { readFileToSend } from "./file-to-send";
 import { joinTarget } from "./join-target";
-import { formatAgo, formatBytes, kindWord, messageLine, sanitize, type Output } from "./output";
+import {
+  formatAgo,
+  formatBytes,
+  kindWord,
+  messageLine,
+  sanitize,
+  type Output,
+} from "./output";
 import { readStdin } from "./prompt";
-import { clipToWidth } from "../tui/clip-to-width";
 import { printQr } from "./qr-text";
 
 // A reconnect rereads at most MAX_READ_LIMIT rows, so remembering the last
@@ -24,10 +39,15 @@ import { printQr } from "./qr-text";
 const FOLLOW_SEEN_MAX = 1_000;
 
 function chatLine(output: Output, chat: ChatView): string {
-  const unread = chat.unread > 0 ? output.style("bold", ` (${String(chat.unread)})`) : "";
+  const unread =
+    chat.unread > 0 ? output.style("bold", ` (${String(chat.unread)})`) : "";
   const kind = output.style("dim", kindWord(chat).padEnd(10));
-  const when = chat.lastActivityMs > 0 ? output.style("dim", formatAgo(chat.lastActivityMs)) : "";
-  const preview = chat.preview === null ? "" : clipToWidth(`  ${sanitize(chat.preview)}`, 60);
+  const when =
+    chat.lastActivityMs > 0
+      ? output.style("dim", formatAgo(chat.lastActivityMs))
+      : "";
+  const preview =
+    chat.preview === null ? "" : clipToWidth(`  ${sanitize(chat.preview)}`, 60);
   return `${kind} ${sanitize(chat.label)}${unread}  ${when}${output.style("dim", preview)}`;
 }
 
@@ -38,7 +58,10 @@ function jsonLine(output: Output, value: unknown): void {
 async function messageText(words: string[]): Promise<string> {
   if (words.length === 0 || (words.length === 1 && words[0] === "-")) {
     if (process.stdin.isTTY === true) {
-      throw new CommandError("Nothing to send: give the words, or pipe them in", ExitCode.Usage);
+      throw new CommandError(
+        "Nothing to send: give the words, or pipe them in",
+        ExitCode.Usage,
+      );
     }
     return readStdin();
   }
@@ -48,7 +71,11 @@ async function messageText(words: string[]): Promise<string> {
 // Prints the chat's tail, then each message as it arrives, until Ctrl+C or
 // the node is wiped. A daemon that restarts is waited for and picked up
 // again; nothing seen is printed twice.
-async function follow(context: CommandContext, chat: string, limit: number): Promise<void> {
+async function follow(
+  context: CommandContext,
+  chat: string,
+  limit: number,
+): Promise<void> {
   const { output } = context;
   const seen = new Set<string>();
   const print = (message: MessageView): void => {
@@ -88,7 +115,11 @@ async function follow(context: CommandContext, chat: string, limit: number): Pro
       try {
         client = await context.connect();
       } catch (error) {
-        if (first || !(error instanceof DaemonUnreachableError) || error.permissionDenied) {
+        if (
+          first ||
+          !(error instanceof DaemonUnreachableError) ||
+          error.permissionDenied
+        ) {
           throw error;
         }
         await Promise.race([finished, sleep(RECONNECT_DELAY_MS)]);
@@ -101,7 +132,8 @@ async function follow(context: CommandContext, chat: string, limit: number): Pro
         const closed = new Promise<void>((resolve) => client.onClose(resolve));
         let chatID: string | null = null;
         client.onEvent((event) => {
-          if (event.type === "message" && event.message.chat === chatID) print(event.message);
+          if (event.type === "message" && event.message.chat === chatID)
+            print(event.message);
           if (event.type === "shutdown" && event.reason === "wiped") {
             wiped = true;
             finish();
@@ -148,19 +180,33 @@ export function registerChatCommands(program: Command): void {
           );
           if (context.output.json) context.output.data(chats);
           else if (chats.length === 0) context.output.note("No chats yet");
-          else for (const c of chats) context.output.line(chatLine(context.output, c));
+          else
+            for (const c of chats)
+              context.output.line(chatLine(context.output, c));
         }),
       ),
-    ["airhop chat list", "airhop chat list --json | jq '.[] | select(.unread > 0)'"],
+    [
+      "airhop chat list",
+      "airhop chat list --json | jq '.[] | select(.unread > 0)'",
+    ],
   );
 
   examples(
     chat
       .command("read <chat>")
-      .description("the latest messages in a chat; a chat is its name, #channel or a peer")
-      .option("-n, --lines <count>", `how many messages, up to ${MAX_READ_LIMIT}`, "20")
+      .description(
+        "the latest messages in a chat; a chat is its name, #channel or a peer",
+      )
+      .option(
+        "-n, --lines <count>",
+        `how many messages, up to ${MAX_READ_LIMIT}`,
+        "20",
+      )
       .option("-f, --follow", "keep printing messages as they arrive")
-      .option("--mark-read", "mark the chat read, which sends read receipts in a DM")
+      .option(
+        "--mark-read",
+        "mark the chat read, which sends read receipts in a DM",
+      )
       .action(
         action(async (context, options, chatRef: string) => {
           const limit = Number(options.lines);
@@ -172,20 +218,27 @@ export function registerChatCommands(program: Command): void {
           }
           if (options.follow === true) {
             if (options.markRead === true) {
-              await withClient(context, (client) => client.call("markRead", { chat: chatRef }));
+              await withClient(context, (client) =>
+                client.call("markRead", { chat: chatRef }),
+              );
             }
             await follow(context, chatRef, limit);
             return;
           }
           const page = await withClient(context, (client) =>
-            client.call("read", { chat: chatRef, limit, markRead: options.markRead === true }),
+            client.call("read", {
+              chat: chatRef,
+              limit,
+              markRead: options.markRead === true,
+            }),
           );
           const { output } = context;
           if (output.json) {
             output.data(page);
             return;
           }
-          for (const message of page.messages) output.line(messageLine(output, message));
+          for (const message of page.messages)
+            output.line(messageLine(output, message));
           if (page.messages.length === 0)
             output.note(`Nothing in ${sanitize(page.chat.label)} yet`);
         }),
@@ -201,15 +254,23 @@ export function registerChatCommands(program: Command): void {
     chat
       .command("send <chat> [words...]")
       .description("send a message; with no words, or -, it is read from stdin")
-      .option("--nearby", "in #bluetooth, keep it off the bridge: radio range only")
+      .option(
+        "--nearby",
+        "in #bluetooth, keep it off the bridge: radio range only",
+      )
       .action(
         action(async (context, options, chatRef: string, words: unknown) => {
           const text = await messageText(words as string[]);
           const result = await withClient(context, (client) =>
-            client.call("send", { chat: chatRef, text, nearbyOnly: options.nearby === true }),
+            client.call("send", {
+              chat: chatRef,
+              text,
+              nearbyOnly: options.nearby === true,
+            }),
           );
           if (context.output.json) context.output.data(result);
-          else if (result.notice !== null) context.output.note(result.notice.text);
+          else if (result.notice !== null)
+            context.output.note(result.notice.text);
         }),
       ),
     [
@@ -222,7 +283,9 @@ export function registerChatCommands(program: Command): void {
   examples(
     chat
       .command("mark-read <chat>")
-      .description("clear a chat's unread count; in a DM this sends read receipts")
+      .description(
+        "clear a chat's unread count; in a DM this sends read receipts",
+      )
       .action(
         action(async (context, _options, chatRef: string) => {
           const result = await withClient(context, (client) =>
@@ -250,12 +313,16 @@ export function registerChatCommands(program: Command): void {
     ["airhop chat leave '#ops'", "airhop chat leave 9q8yy"],
   );
 
-  const channel = program.command("channel").description("private and location channels");
+  const channel = program
+    .command("channel")
+    .description("private and location channels");
 
   examples(
     channel
       .command("join <link-or-geohash>")
-      .description("join a private channel from its invite link, or a location channel by geohash")
+      .description(
+        "join a private channel from its invite link, or a location channel by geohash",
+      )
       .action(
         action(async (context, _options, target: string) => {
           const parsed = joinTarget(target);
@@ -268,18 +335,26 @@ export function registerChatCommands(program: Command): void {
           else context.output.note(`Joined ${sanitize(result.label)}`);
         }),
       ),
-    ["airhop channel join 'airhop://channel/ops?k=…'", "airhop channel join 9q8yy"],
+    [
+      "airhop channel join 'airhop://channel/ops?k=…'",
+      "airhop channel join 9q8yy",
+    ],
   );
 
   examples(
     channel
       .command("create <name>")
-      .description("create a private channel with a fresh key, and print its invite link")
+      .description(
+        "create a private channel with a fresh key, and print its invite link",
+      )
       .option("--internet", "carry it over Nostr as well as Bluetooth")
       .action(
         action(async (context, options, name: string) => {
           const result = await withClient(context, (client) =>
-            client.call("createChannel", { name, overInternet: options.internet === true }),
+            client.call("createChannel", {
+              name,
+              overInternet: options.internet === true,
+            }),
           );
           if (context.output.json) context.output.data(result);
           else {
@@ -316,7 +391,9 @@ export function registerChatCommands(program: Command): void {
     ["airhop channel invite '#ops' --qr"],
   );
 
-  const file = program.command("file").description("send a file, or save one that arrived");
+  const file = program
+    .command("file")
+    .description("send a file, or save one that arrived");
 
   examples(
     file
@@ -335,10 +412,16 @@ export function registerChatCommands(program: Command): void {
             }),
           );
           if (context.output.json) context.output.data(result);
-          else context.output.note(`Sending ${sanitize(file.name)} (${formatBytes(file.size)})`);
+          else
+            context.output.note(
+              `Sending ${sanitize(file.name)} (${formatBytes(file.size)})`,
+            );
         }),
       ),
-    ["airhop file send alice ./notes.pdf", "airhop file send '#bluetooth' ./map.png"],
+    [
+      "airhop file send alice ./notes.pdf",
+      "airhop file send '#bluetooth' ./map.png",
+    ],
   );
 
   examples(
@@ -352,16 +435,20 @@ export function registerChatCommands(program: Command): void {
             client.call("getFile", { chat: chatRef, message: messageID }),
           );
           const bytes = Buffer.from(result.dataBase64, "base64");
-          const target = typeof options.output === "string" ? options.output : null;
+          const target =
+            typeof options.output === "string" ? options.output : null;
           if (target === "-") {
             process.stdout.write(bytes);
             return;
           }
           // The node sends one safe path segment; a name is still never trusted as a path.
-          const destination = target ?? (path.basename(sanitize(result.name)) || "file");
+          const destination =
+            target ?? (path.basename(sanitize(result.name)) || "file");
           try {
             // A name the sender chose never overwrites a file already here.
-            writeFileSync(destination, bytes, { flag: target === null ? "wx" : "w" });
+            writeFileSync(destination, bytes, {
+              flag: target === null ? "wx" : "w",
+            });
           } catch (error) {
             const code = (error as NodeJS.ErrnoException).code;
             throw new CommandError(
@@ -371,9 +458,14 @@ export function registerChatCommands(program: Command): void {
             );
           }
           if (context.output.json) {
-            context.output.data({ path: path.resolve(destination), name: result.name });
+            context.output.data({
+              path: path.resolve(destination),
+              name: result.name,
+            });
           } else {
-            context.output.note(`Saved ${sanitize(destination)} (${formatBytes(bytes.length)})`);
+            context.output.note(
+              `Saved ${sanitize(destination)} (${formatBytes(bytes.length)})`,
+            );
           }
         }),
       ),

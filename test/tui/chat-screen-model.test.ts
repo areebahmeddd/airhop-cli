@@ -16,13 +16,19 @@ import { chat, msg, status } from "../fixtures";
 class FakeClient implements ApiClient {
   calls: { method: string; params: unknown }[] = [];
   chats: ChatView[] = [chat("#bluetooth"), chat("#ops")];
-  messages: Record<string, MessageView[]> = { "#bluetooth": [msg("a")], "#ops": [] };
+  messages: Record<string, MessageView[]> = {
+    "#bluetooth": [msg("a")],
+    "#ops": [],
+  };
   nodeStatus = status();
   private events = new Set<(e: NodeEvent) => void>();
   private closes = new Set<() => void>();
   closed = false;
 
-  call<M extends MethodName>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>> {
+  call<M extends MethodName>(
+    method: M,
+    params: ParamsOf<M>,
+  ): Promise<ResultOf<M>> {
     this.calls.push({ method, params });
     const p = params as Record<string, unknown>;
     const answer = (): unknown => {
@@ -34,12 +40,18 @@ class FakeClient implements ApiClient {
         case "status":
           return this.nodeStatus;
         case "read":
-          return { chat: chat(String(p.chat)), messages: this.messages[String(p.chat)] ?? [] };
+          return {
+            chat: chat(String(p.chat)),
+            messages: this.messages[String(p.chat)] ?? [],
+          };
         case "markRead":
           return { chat: p.chat };
         case "send":
           if (String(p.text).length > 10) throw new RpcError(4, "Too long");
-          return { message: msg("sent", { chat: String(p.chat), mine: true }), notice: null };
+          return {
+            message: msg("sent", { chat: String(p.chat), mine: true }),
+            notice: null,
+          };
         case "openDm":
           throw new RpcError(2, "alice could be 2 peers; use a peer ID", {
             matches: ["alice 0011223344556677", "alice 8899aabbccddeeff"],
@@ -54,7 +66,9 @@ class FakeClient implements ApiClient {
     try {
       return Promise.resolve(answer() as ResultOf<M>);
     } catch (error) {
-      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+      return Promise.reject(
+        error instanceof Error ? error : new Error(String(error)),
+      );
     }
   }
   onEvent(handler: (e: NodeEvent) => void): () => void {
@@ -112,7 +126,9 @@ describe("ChatScreenModel", () => {
     expect(state.selected).toBe("#bluetooth");
     expect(state.messages.map((m) => m.id)).toEqual(["a"]);
     expect(state.loaded).toBe(true);
-    expect(client.calls.find((c) => c.method === "read")?.params).not.toHaveProperty("markRead");
+    expect(
+      client.calls.find((c) => c.method === "read")?.params,
+    ).not.toHaveProperty("markRead");
     expect(client.calls.some((c) => c.method === "markRead")).toBe(false);
     timers.runAll();
     expect(client.calls.filter((c) => c.method === "markRead")).toEqual([
@@ -150,14 +166,21 @@ describe("ChatScreenModel", () => {
     });
     await model.start();
     timers.runAll();
-    for (let i = 0; i < 50; i++) client.emit({ type: "message", message: msg(`b${String(i)}`) });
+    for (let i = 0; i < 50; i++)
+      client.emit({ type: "message", message: msg(`b${String(i)}`) });
     client.emit({ type: "message", message: msg("b0") });
-    client.emit({ type: "message", message: msg("elsewhere", { chat: "#ops" }) });
+    client.emit({
+      type: "message",
+      message: msg("elsewhere", { chat: "#ops" }),
+    });
     expect(model.getState().messages).toHaveLength(51);
     timers.runAll();
     // Once for the dwell, then once for the whole burst.
     expect(client.calls.filter((c) => c.method === "markRead").length).toBe(2);
-    client.emit({ type: "message-updated", message: { ...msg("b1"), text: "edited" } });
+    client.emit({
+      type: "message-updated",
+      message: { ...msg("b1"), text: "edited" },
+    });
     expect(model.getState().messages[2]?.text).toBe("edited");
   });
 
@@ -177,7 +200,12 @@ describe("ChatScreenModel", () => {
     // A late arrival, from a sync or a slow path, lands among its own time.
     client.emit({ type: "message", message: msg("b", { timestampMs: 200 }) });
     client.emit({ type: "message", message: msg("d", { timestampMs: 400 }) });
-    expect(model.getState().messages.map((m) => m.id)).toEqual(["a", "b", "c", "d"]);
+    expect(model.getState().messages.map((m) => m.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+    ]);
     // A disappearing message gone, or a row replaced by another copy.
     client.emit({ type: "message-removed", chat: "#bluetooth", id: "b" });
     client.emit({ type: "message-removed", chat: "#ops", id: "c" });
@@ -227,24 +255,42 @@ describe("ChatScreenModel", () => {
     });
     client.emit({ type: "message", message: fresh("open", "#bluetooth") });
     client.emit({ type: "message", message: fresh("muted", "#quiet") });
-    client.emit({ type: "message", message: msg("replayed", { chat: "#bluetooth" }) });
+    client.emit({
+      type: "message",
+      message: msg("replayed", { chat: "#bluetooth" }),
+    });
     client.emit({
       type: "message",
       message: { ...fresh("mine", "dm:0011223344556677"), mine: true },
     });
     expect(bells).toBe(0);
-    client.emit({ type: "message", message: fresh("dm1", "dm:0011223344556677") });
-    client.emit({ type: "message", message: fresh("dm2", "dm:0011223344556677") });
+    client.emit({
+      type: "message",
+      message: fresh("dm1", "dm:0011223344556677"),
+    });
+    client.emit({
+      type: "message",
+      message: fresh("dm2", "dm:0011223344556677"),
+    });
     expect(bells).toBe(1);
     timers.runAll();
-    client.emit({ type: "message", message: fresh("dm3", "dm:0011223344556677") });
+    client.emit({
+      type: "message",
+      message: fresh("dm3", "dm:0011223344556677"),
+    });
     expect(bells).toBe(2);
     timers.runAll();
     // A chat the list has yet to show: history replayed into a location
     // channel stays quiet, a new DM does not.
-    client.emit({ type: "message", message: msg("history", { chat: "geohash:9q8yy" }) });
+    client.emit({
+      type: "message",
+      message: msg("history", { chat: "geohash:9q8yy" }),
+    });
     expect(bells).toBe(2);
-    client.emit({ type: "message", message: fresh("hello", "dm:8899aabbccddeeff") });
+    client.emit({
+      type: "message",
+      message: fresh("hello", "dm:8899aabbccddeeff"),
+    });
     expect(bells).toBe(3);
   });
 
@@ -264,7 +310,10 @@ describe("ChatScreenModel", () => {
     expect(model.getState().log).toBeNull();
     model.setNotice({ text: "No such peer", tone: "error" });
     timers.runAll();
-    expect(model.getState().notice).toEqual({ text: "No such peer", tone: "error" });
+    expect(model.getState().notice).toEqual({
+      text: "No such peer",
+      tone: "error",
+    });
     await model.submit("/help");
     timers.runAll();
     expect(model.getState().notice?.text).toMatch(/^\/join/);
@@ -294,11 +343,17 @@ describe("ChatScreenModel", () => {
 
   it("sends, and keeps the line when the node refuses it", async () => {
     const client = new FakeClient();
-    const model = new ChatScreenModel({ connect: async () => client, reconnects: false });
+    const model = new ChatScreenModel({
+      connect: async () => client,
+      reconnects: false,
+    });
     await model.start();
     expect(await model.submit("hello")).toBe(true);
     expect(await model.submit("much too long a line")).toBe(false);
-    expect(model.getState().notice).toEqual({ text: "Too long", tone: "error" });
+    expect(model.getState().notice).toEqual({
+      text: "Too long",
+      tone: "error",
+    });
     expect(await model.submit("   ")).toBe(false);
     // The next action clears it, so it is never read as that one's.
     expect(await model.submit("hi")).toBe(true);
@@ -315,7 +370,10 @@ describe("ChatScreenModel", () => {
 
   it("runs its own commands, and passes /hug through as a message", async () => {
     const client = new FakeClient();
-    const model = new ChatScreenModel({ connect: async () => client, reconnects: false });
+    const model = new ChatScreenModel({
+      connect: async () => client,
+      reconnects: false,
+    });
     await model.start();
     expect(await model.submit("/join #9q8yy")).toBe(true);
     expect(model.getState().selected).toBe("geohash:9q8yy");
@@ -325,9 +383,14 @@ describe("ChatScreenModel", () => {
       tone: "error",
     });
     await model.submit("/lave");
-    expect(model.getState().notice?.text).toBe("Unknown command /lave; did you mean /leave?");
+    expect(model.getState().notice?.text).toBe(
+      "Unknown command /lave; did you mean /leave?",
+    );
     await model.submit("/hug");
-    expect(client.calls.at(-1)).toMatchObject({ method: "send", params: { text: "/hug" } });
+    expect(client.calls.at(-1)).toMatchObject({
+      method: "send",
+      params: { text: "/hug" },
+    });
   });
 
   it("waits for a daemon that went away and picks up where it was", async () => {
@@ -336,7 +399,10 @@ describe("ChatScreenModel", () => {
     let reachable = true;
     const model = new ChatScreenModel({
       connect: async () => {
-        if (!reachable) throw new DaemonUnreachableError([{ socketPath: "/s", code: "ENOENT" }]);
+        if (!reachable)
+          throw new DaemonUnreachableError([
+            { socketPath: "/s", code: "ENOENT" },
+          ]);
         return client;
       },
       reconnects: true,
@@ -369,7 +435,10 @@ describe("ChatScreenModel", () => {
     let refuse = false;
     const model = new ChatScreenModel({
       connect: async () => {
-        if (refuse) throw new DaemonUnreachableError([{ socketPath: "/s", code: "EACCES" }]);
+        if (refuse)
+          throw new DaemonUnreachableError([
+            { socketPath: "/s", code: "EACCES" },
+          ]);
         return client;
       },
       reconnects: true,
@@ -385,7 +454,10 @@ describe("ChatScreenModel", () => {
 
   it("ends when an in-process node stops, or the node is wiped", async () => {
     const client = new FakeClient();
-    const model = new ChatScreenModel({ connect: async () => client, reconnects: false });
+    const model = new ChatScreenModel({
+      connect: async () => client,
+      reconnects: false,
+    });
     await model.start();
     client.emit({ type: "shutdown", reason: "wiped" });
     expect(model.getState().connection).toBe("ended");

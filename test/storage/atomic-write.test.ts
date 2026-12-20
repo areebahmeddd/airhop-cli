@@ -2,8 +2,8 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { writeFileAtomicSync } from "../../src/storage/atomic-write";
-import { tempDir } from "../temp-dir";
 import { fileMode } from "../file-mode";
+import { tempDir } from "../temp-dir";
 
 describe("writeFileAtomicSync", () => {
   it("replaces a file whole with the mode asked for, leaving no temporary file", () => {

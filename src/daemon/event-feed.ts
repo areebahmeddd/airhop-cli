@@ -26,7 +26,12 @@ export function startEventFeed(emit: (event: NodeEvent) => void): () => void {
   const known = new Map<string, Map<string, string>>();
   let lastMessages = useChatStore.getState().messages;
   for (const [channel, rows] of Object.entries(lastMessages)) {
-    known.set(channel, new Map(rows.filter(isThreadRow).map((row) => [row.id, rowSignature(row)])));
+    known.set(
+      channel,
+      new Map(
+        rows.filter(isThreadRow).map((row) => [row.id, rowSignature(row)]),
+      ),
+    );
   }
 
   const timers = new Map<string, NodeJS.Timeout>();
@@ -60,8 +65,10 @@ export function startEventFeed(emit: (event: NodeEvent) => void): () => void {
         if (!isThreadRow(row)) continue;
         const signature = rowSignature(row);
         const before = seen.get(row.id);
-        if (before === undefined) emit({ type: "message", message: messageView(row) });
-        else if (before !== signature) emit({ type: "message-updated", message: messageView(row) });
+        if (before === undefined)
+          emit({ type: "message", message: messageView(row) });
+        else if (before !== signature)
+          emit({ type: "message-updated", message: messageView(row) });
         next.set(row.id, signature);
       }
       for (const id of seen.keys()) {
@@ -72,7 +79,8 @@ export function startEventFeed(emit: (event: NodeEvent) => void): () => void {
     // A chat that left (closed, or merged into another) takes its rows along.
     for (const [channel, seen] of known) {
       if (channel in messages) continue;
-      for (const id of seen.keys()) emit({ type: "message-removed", chat: channel, id });
+      for (const id of seen.keys())
+        emit({ type: "message-removed", chat: channel, id });
       known.delete(channel);
       changed = true;
     }

@@ -15,12 +15,20 @@
 // moved: one that another process starting at the same moment had just taken
 // goes back.
 
-import { linkSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  linkSync,
+  readFileSync,
+  renameSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { errorCode } from "../log";
 
 export class LockHeldError extends Error {
   constructor(pid: number) {
-    super(`Another airhop process (PID ${String(pid)}) is using this data directory`);
+    super(
+      `Another airhop process (PID ${String(pid)}) is using this data directory`,
+    );
     this.name = "LockHeldError";
   }
 }
@@ -54,7 +62,12 @@ function bootID(): string {
 function parseOwner(text: string | null): Owner | null {
   const [pid, boot, started] = (text ?? "").split(" ");
   const parsed = Number(pid);
-  if (!Number.isInteger(parsed) || parsed <= 0 || boot === undefined || started === undefined) {
+  if (
+    !Number.isInteger(parsed) ||
+    parsed <= 0 ||
+    boot === undefined ||
+    started === undefined
+  ) {
     return null;
   }
   return { pid: parsed, boot, started };
@@ -69,10 +82,16 @@ export interface ProcessLock {
 }
 
 export function acquireProcessLock(file: string): ProcessLock {
-  const self: Owner = { pid: process.pid, boot: bootID(), started: startTimeOf(process.pid) ?? "" };
+  const self: Owner = {
+    pid: process.pid,
+    boot: bootID(),
+    started: startTimeOf(process.pid) ?? "",
+  };
   const staged = `${file}.${String(self.pid)}`;
   const aside = `${file}.stale.${String(self.pid)}`;
-  writeFileSync(staged, `${String(self.pid)} ${self.boot} ${self.started}\n`, { mode: 0o600 });
+  writeFileSync(staged, `${String(self.pid)} ${self.boot} ${self.started}\n`, {
+    mode: 0o600,
+  });
   try {
     for (let attempt = 0; attempt < 3; attempt += 1) {
       try {
@@ -107,7 +126,8 @@ export function acquireProcessLock(file: string): ProcessLock {
           if (!held) return;
           held = false;
           // Gone already when a wipe took the directory.
-          if (parseOwner(readOrNull(file))?.pid === process.pid) unlinkQuietly(file);
+          if (parseOwner(readOrNull(file))?.pid === process.pid)
+            unlinkQuietly(file);
         },
       };
     }
@@ -120,7 +140,9 @@ export function acquireProcessLock(file: string): ProcessLock {
 // The PID of the running process a lock file names, other than this one.
 function heldBy(file: string): number | null {
   const owner = parseOwner(readOrNull(file));
-  return owner !== null && owner.pid !== process.pid && isRunning(owner) ? owner.pid : null;
+  return owner !== null && owner.pid !== process.pid && isRunning(owner)
+    ? owner.pid
+    : null;
 }
 
 function unlinkQuietly(file: string): void {

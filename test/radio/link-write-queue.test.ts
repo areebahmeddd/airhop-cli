@@ -14,8 +14,14 @@ describe("LinkWriteQueue", () => {
         }),
       () => {},
     );
-    expect(queue.offer(new Uint8Array([1]), 0)).toEqual({ kind: "queued", waiting: 0 });
-    expect(queue.offer(new Uint8Array([2]), 0)).toEqual({ kind: "queued", waiting: 1 });
+    expect(queue.offer(new Uint8Array([1]), 0)).toEqual({
+      kind: "queued",
+      waiting: 0,
+    });
+    expect(queue.offer(new Uint8Array([2]), 0)).toEqual({
+      kind: "queued",
+      waiting: 1,
+    });
     expect(sent).toEqual([1]);
     release();
     await new Promise((r) => setTimeout(r, 0));
@@ -27,7 +33,8 @@ describe("LinkWriteQueue", () => {
       () => new Promise<void>(() => {}),
       () => {},
     );
-    for (let i = 0; i < MAX_ENTRIES; i += 1) queue.offer(new Uint8Array([i]), 0);
+    for (let i = 0; i < MAX_ENTRIES; i += 1)
+      queue.offer(new Uint8Array([i]), 0);
     expect(queue.offer(new Uint8Array([0]), 0)).toEqual({ kind: "full" });
   });
 

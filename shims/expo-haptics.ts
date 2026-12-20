@@ -40,8 +40,14 @@ export enum AndroidHaptics {
 
 export async function selectionAsync(): Promise<void> {}
 
-export async function impactAsync(_style?: ImpactFeedbackStyle): Promise<void> {}
+export async function impactAsync(
+  _style?: ImpactFeedbackStyle,
+): Promise<void> {}
 
-export async function notificationAsync(_type?: NotificationFeedbackType): Promise<void> {}
+export async function notificationAsync(
+  _type?: NotificationFeedbackType,
+): Promise<void> {}
 
-export async function performAndroidHapticsAsync(_type: AndroidHaptics): Promise<void> {}
+export async function performAndroidHapticsAsync(
+  _type: AndroidHaptics,
+): Promise<void> {}

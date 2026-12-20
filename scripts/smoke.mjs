@@ -12,12 +12,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { cliRoot } from "./aliases.mjs";
 
-const target = path.resolve(process.argv[2] ?? path.join(cliRoot, "dist", "airhop.mjs"));
+const target = path.resolve(
+  process.argv[2] ?? path.join(cliRoot, "dist", "airhop.mjs"),
+);
 if (!existsSync(target)) {
   console.error(`smoke: ${target} does not exist; build it first`);
   process.exit(1);
 }
-const [command, prefix] = target.endsWith(".mjs") ? [process.execPath, [target]] : [target, []];
+const [command, prefix] = target.endsWith(".mjs")
+  ? [process.execPath, [target]]
+  : [target, []];
 
 const root = mkdtempSync(path.join(tmpdir(), "airhop-smoke-"));
 const dataDir = path.join(root, "data");
@@ -54,7 +58,9 @@ function run(args, { input, expectCode = 0 } = {}) {
       clearTimeout(timer);
       if (code !== expectCode) {
         reject(
-          new Error(`airhop ${args.join(" ")} exited ${code}, expected ${expectCode}\n${stderr}`),
+          new Error(
+            `airhop ${args.join(" ")} exited ${code}, expected ${expectCode}\n${stderr}`,
+          ),
         );
       } else {
         resolve({ stdout, stderr });
@@ -73,14 +79,17 @@ function startDaemon() {
   const child = spawn(command, [...prefix, "daemon"], { env });
   let stderr = "";
   child.stderr.on("data", (chunk) => (stderr += chunk));
-  const exited = new Promise((resolve) => child.on("close", (code) => resolve(code)));
+  const exited = new Promise((resolve) =>
+    child.on("close", (code) => resolve(code)),
+  );
   return { child, exited, log: () => stderr };
 }
 
 async function waitForDaemon(daemon) {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
-    if (daemon.child.exitCode !== null) fail(`the daemon exited early\n${daemon.log()}`);
+    if (daemon.child.exitCode !== null)
+      fail(`the daemon exited early\n${daemon.log()}`);
     try {
       return await json(["status"]);
     } catch {
@@ -99,7 +108,8 @@ async function waitForExit(daemon, expected) {
     daemon.child.kill("SIGKILL");
     fail(`the daemon did not stop in 30 s\n${daemon.log()}`);
   }
-  if (code !== expected) fail(`the daemon exited ${code}, expected ${expected}\n${daemon.log()}`);
+  if (code !== expected)
+    fail(`the daemon exited ${code}, expected ${expected}\n${daemon.log()}`);
 }
 
 function step(name) {
@@ -110,7 +120,8 @@ let daemon = null;
 try {
   step("version and help");
   const { stdout: version } = await run(["--version"]);
-  if (!/^airhop-cli \S+ \(Airhop \S+\)/.test(version)) fail(`odd version line: ${version}`);
+  if (!/^airhop-cli \S+ \(Airhop \S+\)/.test(version))
+    fail(`odd version line: ${version}`);
   const { stdout: help } = await run(["--help"]);
   if (!help.includes("Examples:")) fail("--help has no examples");
   await run(["status"], { expectCode: 3 });
@@ -119,7 +130,8 @@ try {
   step("first start");
   daemon = startDaemon();
   const status = await waitForDaemon(daemon);
-  if (!/^[0-9a-f]{16}$/.test(status.peerID)) fail(`odd peer ID: ${status.peerID}`);
+  if (!/^[0-9a-f]{16}$/.test(status.peerID))
+    fail(`odd peer ID: ${status.peerID}`);
 
   step("send and read");
   await run(["chat", "send", "bluetooth", "smoke", "test"]);
@@ -127,7 +139,8 @@ try {
   const read = await json(["chat", "read", "bluetooth"]);
   const texts = read.messages.map((message) => message.text);
   for (const text of ["smoke test", "from stdin"]) {
-    if (!texts.includes(text)) fail(`"${text}" is not in the public room: ${texts.join(" | ")}`);
+    if (!texts.includes(text))
+      fail(`"${text}" is not in the public room: ${texts.join(" | ")}`);
   }
   await run(["chat", "read", "nowhere"], { expectCode: 4 });
 
@@ -136,7 +149,8 @@ try {
   await waitForExit(daemon, 0);
   daemon = startDaemon();
   const again = await waitForDaemon(daemon);
-  if (again.peerID !== status.peerID) fail(`peer ID changed: ${status.peerID} to ${again.peerID}`);
+  if (again.peerID !== status.peerID)
+    fail(`peer ID changed: ${status.peerID} to ${again.peerID}`);
   const kept = await json(["chat", "read", "bluetooth"]);
   if (!kept.messages.some((message) => message.text === "smoke test")) {
     fail("the public room lost its messages across a restart");
@@ -151,9 +165,12 @@ try {
 
   step("passed");
 } catch (error) {
-  console.error(`smoke: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(
+    `smoke: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exitCode = 1;
 } finally {
-  if (daemon !== null && daemon.child.exitCode === null) daemon.child.kill("SIGKILL");
+  if (daemon !== null && daemon.child.exitCode === null)
+    daemon.child.kill("SIGKILL");
   rmSync(root, { recursive: true, force: true });
 }

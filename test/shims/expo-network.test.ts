@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import { NetworkStateType, readNetworkState } from "../../shims/expo-network";
 
 describe("expo-network", () => {
-  const address = (a: string, family: "IPv4" | "IPv6" = "IPv4", internal = false) => ({
+  const address = (
+    a: string,
+    family: "IPv4" | "IPv6" = "IPv4",
+    internal = false,
+  ) => ({
     address: a,
     family,
     internal,

@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createMMKV, deleteMMKV, existsMMKV } from "../../shims/react-native-mmkv";
+import {
+  createMMKV,
+  deleteMMKV,
+  existsMMKV,
+} from "../../shims/react-native-mmkv";
 import { flushAllPartitions } from "../../src/storage/kv-store";
 import { useTempStorage } from "../temp-storage";
 

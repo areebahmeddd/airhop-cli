@@ -7,9 +7,9 @@ import { RpcClient } from "../../src/api/rpc-client";
 import { RpcError } from "../../src/api/rpc-error";
 import { RpcServer, SocketInUseError } from "../../src/api/rpc-server";
 import { setLogSink } from "../../src/log";
+import { fileMode } from "../file-mode";
 import { tempDir } from "../temp-dir";
 import { closeServers, fakeHandlers, serve, servers } from "./serve";
-import { fileMode } from "../file-mode";
 
 afterEach(closeServers);
 
@@ -23,8 +23,12 @@ describe("RpcServer", () => {
   it("answers calls and carries errors back with their codes", async () => {
     const { socketPath } = await serve();
     const client = await RpcClient.connect([socketPath]);
-    expect(await client.call("markRead", { chat: "#bluetooth" })).toEqual({ chat: "#bluetooth" });
-    const failure = await client.call("markRead", { chat: "missing" }).catch((e: unknown) => e);
+    expect(await client.call("markRead", { chat: "#bluetooth" })).toEqual({
+      chat: "#bluetooth",
+    });
+    const failure = await client
+      .call("markRead", { chat: "missing" })
+      .catch((e: unknown) => e);
     expect(failure).toBeInstanceOf(RpcError);
     expect((failure as RpcError).code).toBe(ErrorCode.NotFound);
     const unknown = await client.call("status", {}).catch((e: unknown) => e);
@@ -39,9 +43,12 @@ describe("RpcServer", () => {
       const { socketPath } = await serve(
         fakeHandlers({
           getFile: () => {
-            throw Object.assign(new Error("EACCES: permission denied, open 'plans.pdf'"), {
-              code: "EACCES",
-            });
+            throw Object.assign(
+              new Error("EACCES: permission denied, open 'plans.pdf'"),
+              {
+                code: "EACCES",
+              },
+            );
           },
         }),
       );
@@ -84,7 +91,9 @@ describe("RpcServer", () => {
     await local.call("subscribe", {});
     server.broadcast({ type: "peers" });
     expect(heard).toEqual([{ type: "peers" }]);
-    await expect(local.call("markRead", { chat: "missing" })).rejects.toBeInstanceOf(RpcError);
+    await expect(
+      local.call("markRead", { chat: "missing" }),
+    ).rejects.toBeInstanceOf(RpcError);
   });
 
   it("answers garbage with a JSON-RPC error and stays up", async () => {
@@ -96,7 +105,9 @@ describe("RpcServer", () => {
         resolve(chunk.toString());
       });
     });
-    expect(JSON.parse(reply)).toMatchObject({ error: { code: ErrorCode.ParseError } });
+    expect(JSON.parse(reply)).toMatchObject({
+      error: { code: ErrorCode.ParseError },
+    });
     const client = await RpcClient.connect([socketPath]);
     client.close();
   });
@@ -117,22 +128,26 @@ describe("RpcServer", () => {
     mkdirSync(dir);
     chmodSync(dir, 0o777);
     await expect(
-      new RpcServer(fakeHandlers()).listen(path.join(dir, "airhop.sock"), false),
+      new RpcServer(fakeHandlers()).listen(
+        path.join(dir, "airhop.sock"),
+        false,
+      ),
     ).rejects.toThrow();
   });
 
   it("will not start over a daemon already listening, and clears a dead one's socket", async () => {
     const { socketPath } = await serve();
-    await expect(new RpcServer(fakeHandlers()).listen(socketPath, false)).rejects.toBeInstanceOf(
-      SocketInUseError,
-    );
+    await expect(
+      new RpcServer(fakeHandlers()).listen(socketPath, false),
+    ).rejects.toBeInstanceOf(SocketInUseError);
 
     const stale = path.join(tempDir(), "stale.sock");
     const dead = net.createServer();
     await new Promise<void>((r) => dead.listen(stale, r));
     // Closing a server removes its socket; a crash does not. Simulate the
     // crash by keeping the file and closing the listener underneath it.
-    const handle = (dead as unknown as { _handle: { close(): void } | null })._handle;
+    const handle = (dead as unknown as { _handle: { close(): void } | null })
+      ._handle;
     handle?.close();
     const server = new RpcServer(fakeHandlers());
     await server.listen(stale, false);
@@ -143,6 +158,8 @@ describe("RpcServer", () => {
     const dir = tempDir();
     const file = path.join(dir, "airhop.sock");
     writeFileSync(file, "x");
-    await expect(new RpcServer(fakeHandlers()).listen(file, false)).rejects.toThrow(/not a socket/);
+    await expect(
+      new RpcServer(fakeHandlers()).listen(file, false),
+    ).rejects.toThrow(/not a socket/);
   });
 });

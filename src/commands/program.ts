@@ -2,9 +2,9 @@
 // screen when no command is given.
 
 import { Command, Option } from "commander";
+import { registerChatCommands } from "./chat-commands";
 import { action } from "./context";
 import { didYouMean } from "./did-you-mean";
-import { registerChatCommands } from "./chat-commands";
 import { CommandError, ExitCode } from "./exit-codes";
 import { registerNodeCommands } from "./node-commands";
 import { registerPeopleCommands } from "./people-commands";
@@ -40,8 +40,14 @@ export function buildProgram(): Command {
       "-V, --version",
       "print the version",
     )
-    .option("-d, --data-dir <path>", "where the node keeps its identity and stores")
-    .option("-s, --socket <path>", "the control socket to listen on or connect to")
+    .option(
+      "-d, --data-dir <path>",
+      "where the node keeps its identity and stores",
+    )
+    .option(
+      "-s, --socket <path>",
+      "the control socket to listen on or connect to",
+    )
     .option(
       "--socks5 <host:port>",
       "send all internet traffic through this SOCKS5 proxy, such as Tor",
@@ -73,7 +79,10 @@ export function buildProgram(): Command {
       const word = program.args[0];
       if (word !== undefined) throw unknownCommand(program, word);
       if (context.output.json) {
-        throw new CommandError("The chat screen has no JSON form; name a command", ExitCode.Usage);
+        throw new CommandError(
+          "The chat screen has no JSON form; name a command",
+          ExitCode.Usage,
+        );
       }
       if (process.stdin.isTTY !== true || process.stdout.isTTY !== true) {
         throw new CommandError(
@@ -98,7 +107,8 @@ export function buildProgram(): Command {
     for (const sub of command.commands) {
       sub.exitOverride();
       sub.showHelpAfterError(`(${fullName(sub)} --help shows its usage)`);
-      if (sub.registeredArguments.length === 0 && sub.commands.length === 0) rejectWords(sub);
+      if (sub.registeredArguments.length === 0 && sub.commands.length === 0)
+        rejectWords(sub);
       propagate(sub);
     }
   };
@@ -114,7 +124,10 @@ export function buildProgram(): Command {
       // A typed verb is the noun's first word; otherwise commander fell through
       // to this default verb with an unknown one.
       if (noun.args[0] !== verb.name()) throw unknownCommand(noun, word);
-      throw new CommandError(`${typedName(verb)} takes no arguments`, ExitCode.Usage);
+      throw new CommandError(
+        `${typedName(verb)} takes no arguments`,
+        ExitCode.Usage,
+      );
     });
   };
   propagate(program);
@@ -122,7 +135,9 @@ export function buildProgram(): Command {
 }
 
 function fullName(command: Command): string {
-  return command.parent === null ? command.name() : `${fullName(command.parent)} ${command.name()}`;
+  return command.parent === null
+    ? command.name()
+    : `${fullName(command.parent)} ${command.name()}`;
 }
 
 // The command as typed after the program name, which the error prefix
@@ -135,7 +150,9 @@ function typedName(command: Command): string {
 // or, failing that, where to find them.
 function unknownCommand(command: Command, word: string): CommandError {
   const names = command.commands.map((sub) => sub.name());
-  const hint = didYouMean(word, names) ?? `${fullName(command)} --help lists them`;
-  const typed = command.parent === null ? word : `${typedName(command)} ${word}`;
+  const hint =
+    didYouMean(word, names) ?? `${fullName(command)} --help lists them`;
+  const typed =
+    command.parent === null ? word : `${typedName(command)} ${word}`;
   return new CommandError(`Unknown command ${typed}; ${hint}`, ExitCode.Usage);
 }

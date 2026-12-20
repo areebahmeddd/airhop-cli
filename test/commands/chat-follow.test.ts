@@ -28,7 +28,9 @@ afterEach(() => {
 function follow(): Promise<unknown> {
   const program = buildProgram();
   return program
-    .parseAsync(["chat", "read", "#bluetooth", "--follow", "--json"], { from: "user" })
+    .parseAsync(["chat", "read", "#bluetooth", "--follow", "--json"], {
+      from: "user",
+    })
     .then(
       () => null,
       (error: unknown) => error,
@@ -46,7 +48,10 @@ describe("chat read --follow", () => {
     const outcome = follow();
     await vi.waitFor(() => expect(printed.join("")).toContain('"id":"old"'));
     server.broadcast({ type: "message", message: msg("new") });
-    server.broadcast({ type: "message", message: msg("other", { chat: "#ops" }) });
+    server.broadcast({
+      type: "message",
+      message: msg("other", { chat: "#ops" }),
+    });
     await vi.waitFor(() => expect(printed.join("")).toContain('"id":"new"'));
     server.broadcast({ type: "shutdown", reason: "wiped" });
 
@@ -59,7 +64,9 @@ describe("chat read --follow", () => {
 
   it("ends on Ctrl+C with 130", async () => {
     const { socketPath } = await serve(
-      fakeHandlers({ read: () => ({ chat: chat("#bluetooth"), messages: [msg("old")] }) }),
+      fakeHandlers({
+        read: () => ({ chat: chat("#bluetooth"), messages: [msg("old")] }),
+      }),
     );
     vi.stubEnv("AIRHOP_SOCKET", socketPath);
     const before = process.exitCode;
@@ -72,10 +79,14 @@ describe("chat read --follow", () => {
   });
 
   it("ends on a second Ctrl+C while a daemon that stopped answering holds a call", async () => {
-    const { socketPath } = await serve(fakeHandlers({ read: () => new Promise(() => {}) }));
+    const { socketPath } = await serve(
+      fakeHandlers({ read: () => new Promise(() => {}) }),
+    );
     vi.stubEnv("AIRHOP_SOCKET", socketPath);
     const before = process.exitCode;
-    const exit = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation(() => undefined as never);
     void follow();
     await vi.waitFor(() => expect(printed).toEqual([]));
     await new Promise((resolve) => setTimeout(resolve, 50));

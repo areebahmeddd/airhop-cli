@@ -2,9 +2,9 @@
 // app's banner does. Its own file, since Airhop's stores bind to the first
 // data directory a process opens.
 
-import path from "node:path";
 import type * as LaunchIdentityModule from "@services/launch-identity";
 import { useMeshStateStore } from "@store/mesh-state-store";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { startNode } from "../../src/daemon/node-host";
 import type * as DbusConnectionModule from "../../src/radio/dbus-connection";
@@ -14,7 +14,9 @@ vi.mock("../../src/radio/dbus-connection", async (importOriginal) => {
   const actual = await importOriginal<typeof DbusConnectionModule>();
   return {
     ...actual,
-    DbusConnection: { system: () => Promise.reject(new Error("no system bus in tests")) },
+    DbusConnection: {
+      system: () => Promise.reject(new Error("no system bus in tests")),
+    },
   };
 });
 
@@ -24,7 +26,8 @@ vi.mock("@services/launch-identity", async (importOriginal) => {
   const actual = await importOriginal<typeof LaunchIdentityModule>();
   return {
     ...actual,
-    readLaunchIdentity: () => Promise.resolve({ kind: "absent", keysRemain: true }),
+    readLaunchIdentity: () =>
+      Promise.resolve({ kind: "absent", keysRemain: true }),
   };
 });
 

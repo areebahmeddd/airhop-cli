@@ -10,7 +10,8 @@ import { tempDir } from "../temp-dir";
 export const servers: { server: RpcServer; socketPath: string }[] = [];
 
 export async function closeServers(): Promise<void> {
-  for (const { server, socketPath } of servers.splice(0)) await server.close(socketPath);
+  for (const { server, socketPath } of servers.splice(0))
+    await server.close(socketPath);
 }
 
 export function fakeHandlers(overrides: Partial<Handlers> = {}): Handlers {

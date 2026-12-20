@@ -37,7 +37,10 @@ export class CommandError extends Error {
 
 export function exitCodeFor(error: unknown): ExitCodeValue {
   if (error instanceof CommandError) return error.exitCode;
-  if (error instanceof DaemonUnreachableError || error instanceof DaemonGoneError) {
+  if (
+    error instanceof DaemonUnreachableError ||
+    error instanceof DaemonGoneError
+  ) {
     return ExitCode.NoDaemon;
   }
   if (error instanceof RpcError) {
@@ -60,7 +63,9 @@ export function describeFailure(error: unknown): string[] {
   if (error instanceof RpcError) {
     const matches = (error.data as { matches?: unknown } | undefined)?.matches;
     // The candidates carry names peers chose, and a message can quote one.
-    const extra = Array.isArray(matches) ? matches.map((m) => `  ${sanitize(String(m))}`) : [];
+    const extra = Array.isArray(matches)
+      ? matches.map((m) => `  ${sanitize(String(m))}`)
+      : [];
     return [sanitize(error.message), ...extra];
   }
   return [sanitize(describeError(error))];

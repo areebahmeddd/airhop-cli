@@ -3,8 +3,8 @@
 // stack trace.
 
 import { CommanderError } from "commander";
+import { describeFailure, ExitCode, exitCodeFor } from "./commands/exit-codes";
 import { buildProgram } from "./commands/program";
-import { describeFailure, exitCodeFor, ExitCode } from "./commands/exit-codes";
 import { createLogger, describeError } from "./log";
 import { flushAllPartitions } from "./storage/kv-store";
 
@@ -16,7 +16,8 @@ const log = createLogger("airhop");
 for (const stream of [process.stdout, process.stderr]) {
   stream.on("error", (error: NodeJS.ErrnoException) => {
     if (error.code === "EIO") return;
-    if (error.code === "EPIPE" && stream === process.stdout) process.exit(ExitCode.Ok);
+    if (error.code === "EPIPE" && stream === process.stdout)
+      process.exit(ExitCode.Ok);
     throw error;
   });
 }
@@ -50,14 +51,17 @@ async function main(): Promise<void> {
   try {
     await program.parseAsync(process.argv);
     // A command a signal ended (chat read --follow) has set its own code.
-    leave(typeof process.exitCode === "number" ? process.exitCode : ExitCode.Ok);
+    leave(
+      typeof process.exitCode === "number" ? process.exitCode : ExitCode.Ok,
+    );
   } catch (error) {
     if (error instanceof CommanderError) {
       // Commander has printed the message, or the help or version asked for.
       leave(error.exitCode === 0 ? ExitCode.Ok : ExitCode.Usage);
       return;
     }
-    for (const line of describeFailure(error)) process.stderr.write(`airhop: ${line}\n`);
+    for (const line of describeFailure(error))
+      process.stderr.write(`airhop: ${line}\n`);
     leave(exitCodeFor(error));
   }
 }

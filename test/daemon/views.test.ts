@@ -9,7 +9,11 @@ beforeEach(() => {
   useTempStorage();
 });
 
-function row(channel: string, senderID: string, senderNickname: string): ChatMessage {
+function row(
+  channel: string,
+  senderID: string,
+  senderNickname: string,
+): ChatMessage {
   return {
     id: "m1",
     channel,
@@ -25,24 +29,29 @@ describe("messageView's sender", () => {
   it("names a room's sender as the app's thread does, by the name stored with the message", async () => {
     const { messageView } = await load();
     const pubkey = "ab".repeat(32);
-    expect(messageView(row("#bluetooth", "0011223344556677", "maya#6677")).senderName).toBe(
-      "maya#6677",
-    );
-    expect(messageView(row("geohash:u4pruy", `nostr_${pubkey}`, "maya#abab")).senderName).toBe(
-      "maya#abab",
-    );
+    expect(
+      messageView(row("#bluetooth", "0011223344556677", "maya#6677"))
+        .senderName,
+    ).toBe("maya#6677");
+    expect(
+      messageView(row("geohash:u4pruy", `nostr_${pubkey}`, "maya#abab"))
+        .senderName,
+    ).toBe("maya#abab");
   });
 
   it("names a DM's sender as the chat itself is named", async () => {
     const { chatLabel, messageView } = await load();
     const peer = "0011223344556677";
-    expect(messageView(row(`dm:${peer}`, peer, "maya")).senderName).toBe(chatLabel(`dm:${peer}`));
+    expect(messageView(row(`dm:${peer}`, peer, "maya")).senderName).toBe(
+      chatLabel(`dm:${peer}`),
+    );
   });
 });
 
 describe("messageView of a photo sent over the internet", () => {
   it("shows the file it carries and never the marker's URL or key", async () => {
-    const { encodeRemoteMediaMarker } = await import("@core/mesh/wire/message-interaction");
+    const { encodeRemoteMediaMarker } =
+      await import("@core/mesh/wire/message-interaction");
     const { messageView } = await load();
     const marker = encodeRemoteMediaMarker({
       kind: "image",
@@ -86,10 +95,13 @@ describe("messageView of a marker it cannot read", () => {
 
 describe("isThreadRow", () => {
   it("leaves a reaction out, as the app draws it as a chip rather than a bubble", async () => {
-    const { encodeReaction } = await import("@core/mesh/wire/message-interaction");
+    const { encodeReaction } =
+      await import("@core/mesh/wire/message-interaction");
     const { isThreadRow } = await load();
     const message = row("#bluetooth", "0011223344556677", "maya");
     expect(isThreadRow(message)).toBe(true);
-    expect(isThreadRow({ ...message, id: "m2", text: encodeReaction("👍", "m1") })).toBe(false);
+    expect(
+      isThreadRow({ ...message, id: "m2", text: encodeReaction("👍", "m1") }),
+    ).toBe(false);
   });
 });

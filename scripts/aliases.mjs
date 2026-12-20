@@ -14,7 +14,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const cliRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const cliRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
 export const airhopRoot = path.join(cliRoot, "airhop");
 export const shimsRoot = path.join(cliRoot, "shims");
 
@@ -59,7 +62,10 @@ export function airhopAliases() {
         replacement: `${target.slice(0, -2)}/$1`,
       };
     }
-    return { find: new RegExp(`^${escapeRegExp(pattern)}$`), replacement: target };
+    return {
+      find: new RegExp(`^${escapeRegExp(pattern)}$`),
+      replacement: target,
+    };
   });
 }
 

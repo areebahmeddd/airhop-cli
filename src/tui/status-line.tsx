@@ -17,17 +17,28 @@ interface StatusLineProps {
 // Each short enough for an 80-column terminal, in the screen's own order (the
 // list, the thread, the composer), then help and quit. Enter sends, as in
 // every chat.
-const KEYS = "↑↓ chats · PgUp/PgDn scroll · Ctrl+R find · Tab complete · /help · Ctrl+C quit";
+const KEYS =
+  "↑↓ chats · PgUp/PgDn scroll · Ctrl+R find · Tab complete · /help · Ctrl+C quit";
 // Ctrl+R again goes further back, as in a shell's history search.
 const FIND_KEYS = "Ctrl+R/↑ older · ↓ newer · Enter stay here · Esc go back";
 
-export function StatusLine({ choices, notice, log, finding, color }: StatusLineProps) {
+export function StatusLine({
+  choices,
+  notice,
+  log,
+  finding,
+  color,
+}: StatusLineProps) {
   if (choices !== null) {
     return (
       <Box height={1} flexShrink={0} overflow="hidden">
         <Text wrap="truncate-end">
           {choices.options.map((option, i) => (
-            <Text key={option} bold={i === choices.current} dimColor={i !== choices.current}>
+            <Text
+              key={option}
+              bold={i === choices.current}
+              dimColor={i !== choices.current}
+            >
               {i === 0 ? option : `  ${option}`}
             </Text>
           ))}
@@ -38,7 +49,10 @@ export function StatusLine({ choices, notice, log, finding, color }: StatusLineP
   if (notice !== null) {
     return (
       <Box height={1} flexShrink={0} overflow="hidden">
-        <Text color={color && notice.tone === "error" ? "red" : undefined} wrap="truncate-end">
+        <Text
+          color={color && notice.tone === "error" ? "red" : undefined}
+          wrap="truncate-end"
+        >
           {notice.text}
         </Text>
       </Box>

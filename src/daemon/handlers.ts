@@ -7,18 +7,22 @@
 // code. Where the app asks a question in a dialog, the command line asked it
 // before calling.
 
-import { writeFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { peerFingerprint, safetyCode } from "@core/crypto/fingerprint";
 import { generateChannelKey } from "@core/mesh/rooms/channel-crypto";
-import { GROUP_MAX_MEMBERS, groupFingerprint } from "@core/mesh/rooms/group-protocol";
+import {
+  GROUP_MAX_MEMBERS,
+  groupFingerprint,
+} from "@core/mesh/rooms/group-protocol";
 import { MAX_FILE_BYTES } from "@core/mesh/wire/file-packet";
 import { hasRemoteMediaMarkerPrefix } from "@core/mesh/wire/message-interaction";
 import { PRIVATE_MESSAGE_MAX_CONTENT_BYTES } from "@core/mesh/wire/noise-payload";
 import { privateMediaStableID } from "@core/mesh/wire/private-media-id";
 import { privateVideoStableID } from "@core/mesh/wire/private-video-id";
-import { DEFAULT_DM_RELAYS, MAX_CUSTOM_RELAYS, validateRelayUrl } from "@core/nostr/geo-relay";
+import {
+  DEFAULT_DM_RELAYS,
+  MAX_CUSTOM_RELAYS,
+  validateRelayUrl,
+} from "@core/nostr/geo-relay";
 import { decodeGeohash, encodeGeohash } from "@core/nostr/geohash-presence";
 import { newMessageId } from "@core/router/message-router";
 import {
@@ -28,14 +32,20 @@ import {
 } from "@features/chat/compose-budget";
 import { joinGroupInvite } from "@features/chat/join-group-invite";
 import { leaveConversation } from "@features/chat/leave-conversation";
-import { isBlockedThread, setAsideBlockedThread } from "@features/chat/set-aside-blocked-thread";
+import {
+  isBlockedThread,
+  setAsideBlockedThread,
+} from "@features/chat/set-aside-blocked-thread";
 import { readContactCode } from "@features/contacts/read-contact-code";
 import { stripIsolates, t } from "@i18n";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
-import { adoptIntoAttachmentCache, holdAttachmentFile } from "@services/attachment-cache";
+import {
+  adoptIntoAttachmentCache,
+  holdAttachmentFile,
+} from "@services/attachment-cache";
 import { mediaRefusedNotice } from "@services/attachment-send";
-import { clearLocationCache } from "@services/location-service";
 import { applyAirhopLink } from "@services/link-router";
+import { clearLocationCache } from "@services/location-service";
 import { getMeshService, type MeshService } from "@services/mesh-service";
 import { transmitMessage, type SendNotice } from "@services/message-send";
 import { applyPresence } from "@services/presence-service";
@@ -59,15 +69,22 @@ import {
   peerIDOfDm,
 } from "@utils/channel-key";
 import { sortConversationsByActivity } from "@utils/conversation-order";
-import { channelInviteLink, MAX_CHANNEL_NAME, parseAirhopLink } from "@utils/deep-link";
+import {
+  channelInviteLink,
+  MAX_CHANNEL_NAME,
+  parseAirhopLink,
+} from "@utils/deep-link";
 import { expandEmote } from "@utils/emote";
 import { BRIDGE_CHANNEL, canSendMedia } from "@utils/media-policy";
 import { resolveDisplayName } from "@utils/peer-display-name";
 import { sumUnread } from "@utils/unread";
 import { safetyNumberWords } from "@utils/username";
 import { truncateToUtf8Bytes, utf8ByteLength } from "@utils/utf8-budget";
+import { File, mimeTypeForName, Paths } from "expo-file-system";
 import { readNetworkState } from "expo-network";
-import { File, Paths, mimeTypeForName } from "expo-file-system";
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   API_VERSION,
   type ChatRef,
@@ -77,8 +94,14 @@ import {
   type SettingsView,
   type StatusView,
 } from "../api/protocol";
+import {
+  invalidParams,
+  notFound,
+  refused,
+  tooLarge,
+  unavailable,
+} from "../api/rpc-error";
 import type { Handlers } from "../api/rpc-server";
-import { invalidParams, notFound, refused, tooLarge, unavailable } from "../api/rpc-error";
 import type { BluezBleModule } from "../radio/bluez-ble-module";
 import {
   isValidLocation,
@@ -108,7 +131,8 @@ const LOCATION_LEVELS = new Set(Object.keys(GEO_CHANNEL_PRECISION));
 // The default page; a read may ask for more, up to all the chat keeps.
 const DEFAULT_READ_LIMIT = 50;
 
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const BASE64 =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 export interface HandlerContext {
   version: string;
@@ -158,7 +182,9 @@ function myFingerprint(service: MeshService): string {
 }
 
 function findRow(channel: string, id: string): ChatMessage {
-  const row = (useChatStore.getState().messages[channel] ?? []).find((m) => m.id === id);
+  const row = (useChatStore.getState().messages[channel] ?? []).find(
+    (m) => m.id === id,
+  );
   if (row === undefined) throw notFound(`No message ${id} in that chat`);
   return row;
 }
@@ -180,7 +206,10 @@ function relaysView(): RelaysView {
     custom: settings.customRelays,
     discovery: settings.geoRelayDiscovery,
     // The pool the client opened, or what it would open while it is down.
-    messageRelays: [...(getMeshService()?.getNostrClient()?.activeRelays ?? DEFAULT_DM_RELAYS)],
+    messageRelays: [
+      ...(getMeshService()?.getNostrClient()?.activeRelays ??
+        DEFAULT_DM_RELAYS),
+    ],
     connected: useMeshStateStore.getState().nostrConnected,
   };
 }
@@ -189,12 +218,16 @@ function locationView(): NodeLocationView | null {
   const location = readNodeLocation();
   if (location === null) return null;
   const precision = GEO_CHANNEL_PRECISION["#block"] ?? 7;
-  return { ...location, geohash: encodeGeohash(location.lat, location.lng, precision) };
+  return {
+    ...location,
+    geohash: encodeGeohash(location.lat, location.lng, precision),
+  };
 }
 
 function parseLocation(value: SettingsUpdate["location"]): NodeLocation | null {
   if (value === null || value === undefined) return null;
-  if (typeof value !== "object") throw invalidParams("location is a geohash or lat and lng");
+  if (typeof value !== "object")
+    throw invalidParams("location is a geohash or lat and lng");
   if ("geohash" in value) {
     const geohash = normalizeGeohash(String(value.geohash));
     if (!isValidGeohash(geohash)) throw invalidParams("That is not a geohash");
@@ -210,7 +243,10 @@ function parseLocation(value: SettingsUpdate["location"]): NodeLocation | null {
 // A new position reaches the location channels and the bridge the way a
 // granted permission does in the app: the cached fix goes, and both
 // re-resolve their cell.
-function applyLocation(location: NodeLocation | null, service: MeshService): void {
+function applyLocation(
+  location: NodeLocation | null,
+  service: MeshService,
+): void {
   writeNodeLocation(location);
   clearLocationCache();
   useMeshStateStore.getState().setLocationGranted(location !== null);
@@ -220,7 +256,11 @@ function applyLocation(location: NodeLocation | null, service: MeshService): voi
 // The words a DM, a group or a room will carry, with the app's own budgets,
 // refused rather than cut: on a command line there is no composer to stop
 // the typing, and a silent trim changes what was said.
-function composeText(channel: string, typed: unknown, nickname: string): string {
+function composeText(
+  channel: string,
+  typed: unknown,
+  nickname: string,
+): string {
   if (typeof typed !== "string") throw invalidParams("text is required");
   const text = typed.trim();
   if (text.length === 0) throw invalidParams("Nothing to send");
@@ -234,7 +274,8 @@ function composeText(channel: string, typed: unknown, nickname: string): string 
   if (emote.kind === "emote") {
     // An emote is decoration that can outgrow its command, so it is clamped
     // as the app clamps it.
-    if (isDM) return truncateToUtf8Bytes(emote.text, PRIVATE_MESSAGE_MAX_CONTENT_BYTES);
+    if (isDM)
+      return truncateToUtf8Bytes(emote.text, PRIVATE_MESSAGE_MAX_CONTENT_BYTES);
     return publicRoom ? clampPublicText(emote.text) : emote.text;
   }
   if (isDM && utf8ByteLength(text) > PRIVATE_MESSAGE_MAX_CONTENT_BYTES) {
@@ -247,7 +288,11 @@ function composeText(channel: string, typed: unknown, nickname: string): string 
       `A public room shows at most ${String(PUBLIC_MESSAGE_MAX_CHARS)} characters a message; this is ${String(Array.from(text).length)}`,
     );
   }
-  if (!isDM && !publicRoom && Array.from(text).length > SEALED_MESSAGE_MAX_CHARS) {
+  if (
+    !isDM &&
+    !publicRoom &&
+    Array.from(text).length > SEALED_MESSAGE_MAX_CHARS
+  ) {
     throw tooLarge(
       `A message here carries at most ${String(SEALED_MESSAGE_MAX_CHARS)} characters; this is ${String(Array.from(text).length)}`,
     );
@@ -307,7 +352,10 @@ function fileRefusalText(channel: string): string {
 
 // A conversation this node may write into right now.
 function checkWritable(channel: string): void {
-  if (isDmChannel(channel) && useBlockedStore.getState().isBlocked(peerIDOfDm(channel))) {
+  if (
+    isDmChannel(channel) &&
+    useBlockedStore.getState().isBlocked(peerIDOfDm(channel))
+  ) {
     throw refused("That peer is blocked; airhop peer unblock them first");
   }
   if (isGroupChannel(channel)) {
@@ -316,7 +364,8 @@ function checkWritable(channel: string): void {
     if (groups.invite(id) !== undefined && groups.get(id) === undefined) {
       throw refused("That group is an invite; airhop group accept it first");
     }
-    if (groups.get(id) === undefined) throw refused("This node is no longer in that group");
+    if (groups.get(id) === undefined)
+      throw refused("This node is no longer in that group");
   }
 }
 
@@ -329,21 +378,30 @@ function resolveInvite(reference: string): string {
     (invite) => stripIsolates(invite.name).toLowerCase() === raw.toLowerCase(),
   );
   if (byName.length === 1) return byName[0].groupID;
-  if (byName.length > 1) throw invalidParams(`More than one invite is called ${raw}; use its id`);
+  if (byName.length > 1)
+    throw invalidParams(`More than one invite is called ${raw}; use its id`);
   throw notFound(`No invite called ${raw}`);
 }
 
 // Group members are named like peers, and must be people this node has keys
 // for: a roster entry is a key, not a name.
-function memberCandidates(references: string[], service: MeshService): string[] {
+function memberCandidates(
+  references: string[],
+  service: MeshService,
+): string[] {
   const peerIDs = references.map((reference) => {
     const peerID = resolvePeer(reference);
     const peer = usePeerStore.getState().getPeer(peerID);
     const contact = useContactsStore.getState().getContact(peerID);
     const hasNoiseKey =
-      (peer !== undefined && peer.noisePubKeyHex.length > 0 && isPerson(peer)) || hasKeys(contact);
+      (peer !== undefined &&
+        peer.noisePubKeyHex.length > 0 &&
+        isPerson(peer)) ||
+      hasKeys(contact);
     if (!hasNoiseKey || peerID === service.peerID) {
-      throw refused(`${reference} cannot join a group: this node holds no keys for them yet`);
+      throw refused(
+        `${reference} cannot join a group: this node holds no keys for them yet`,
+      );
     }
     return peerID;
   });
@@ -460,7 +518,9 @@ export function createHandlers(context: HandlerContext): Handlers {
       return {
         peerID,
         name: stripIsolates(resolveDisplayName(peerID)),
-        ours: safetyNumberWords(safetyCode(peerFingerprint(ours.noisePubKey, ours.signingPubKey))),
+        ours: safetyNumberWords(
+          safetyCode(peerFingerprint(ours.noisePubKey, ours.signingPubKey)),
+        ),
         theirs: safetyNumberWords(
           safetyCode(
             peerFingerprint(
@@ -475,14 +535,21 @@ export function createHandlers(context: HandlerContext): Handlers {
     peers: () =>
       [...usePeerStore.getState().peers.values()]
         .map(peerView)
-        .sort((a, b) => Number(b.direct) - Number(a.direct) || b.lastSeenMs - a.lastSeenMs),
+        .sort(
+          (a, b) =>
+            Number(b.direct) - Number(a.direct) || b.lastSeenMs - a.lastSeenMs,
+        ),
 
     chats: (params) => {
       const chat = useChatStore.getState();
       const { isBlocked } = useBlockedStore.getState();
       const all = params.all === true;
       const located = readNodeLocation() !== null;
-      return sortConversationsByActivity(chat.channels, chat.messages, chat.pinnedChannels)
+      return sortConversationsByActivity(
+        chat.channels,
+        chat.messages,
+        chat.pinnedChannels,
+      )
         .filter((channel) => !isBlockedThread(channel, isBlocked))
         .filter(
           (channel) =>
@@ -503,7 +570,10 @@ export function createHandlers(context: HandlerContext): Handlers {
       const rows = useChatStore.getState().messages[channel] ?? [];
       if (params.markRead === true) markRead(channel);
       const thread = rows.filter(isThreadRow);
-      return { chat: chatView(channel), messages: thread.slice(-limit).map(messageView) };
+      return {
+        chat: chatView(channel),
+        messages: thread.slice(-limit).map(messageView),
+      };
     },
 
     markRead: (params) => {
@@ -514,7 +584,9 @@ export function createHandlers(context: HandlerContext): Handlers {
 
     send: (params) => {
       const service = mesh();
-      let channel = resolveChat(requireString(params.chat, "chat"), { create: true });
+      let channel = resolveChat(requireString(params.chat, "chat"), {
+        create: true,
+      });
       if (isDmChannel(channel)) channel = openDm(peerIDOfDm(channel), service);
       checkWritable(channel);
       const text = composeText(channel, params.text, context.nickname);
@@ -539,23 +611,33 @@ export function createHandlers(context: HandlerContext): Handlers {
           notice ??= next;
         },
       });
-      const stored = (useChatStore.getState().messages[channel] ?? []).find((m) => m.id === msg.id);
+      const stored = (useChatStore.getState().messages[channel] ?? []).find(
+        (m) => m.id === msg.id,
+      );
       return {
         message: messageView(stored ?? msg),
-        notice: notice === null ? null : { code: notice, text: noticeText(notice) },
+        notice:
+          notice === null ? null : { code: notice, text: noticeText(notice) },
       };
     },
 
     sendFile: async (params) => {
       const service = mesh();
-      let channel = resolveChat(requireString(params.chat, "chat"), { create: true });
+      let channel = resolveChat(requireString(params.chat, "chat"), {
+        create: true,
+      });
       if (isDmChannel(channel)) channel = openDm(peerIDOfDm(channel), service);
       checkWritable(channel);
       if (!canSendMedia(channel)) {
-        throw refused("Files go only to #bluetooth and direct messages over Bluetooth");
+        throw refused(
+          "Files go only to #bluetooth and direct messages over Bluetooth",
+        );
       }
       const picked = path.basename(requireString(params.name, "name"));
-      if (typeof params.dataBase64 !== "string" || !BASE64.test(params.dataBase64)) {
+      if (
+        typeof params.dataBase64 !== "string" ||
+        !BASE64.test(params.dataBase64)
+      ) {
         throw invalidParams("dataBase64 must be base64");
       }
       const bytes = Buffer.from(params.dataBase64, "base64");
@@ -572,13 +654,22 @@ export function createHandlers(context: HandlerContext): Handlers {
           : (privateMediaStableID(service.peerID, dmPeer, fileName) ??
             privateVideoStableID(service.peerID, dmPeer, fileName));
       const name = unusedMediaName(channel, picked, stableIDFor);
-      if (params.mimeType !== undefined && typeof params.mimeType !== "string") {
+      if (
+        params.mimeType !== undefined &&
+        typeof params.mimeType !== "string"
+      ) {
         throw invalidParams("mimeType is a string");
       }
       const mimeType = params.mimeType ?? mimeTypeForName(name);
-      const staged = path.join(fileURLToPath(Paths.cache.uri), `.incoming-${newMessageId()}`);
+      const staged = path.join(
+        fileURLToPath(Paths.cache.uri),
+        `.incoming-${newMessageId()}`,
+      );
       writeFileSync(staged, bytes, { mode: 0o600 });
-      const uri = await adoptIntoAttachmentCache(pathToFileURL(staged).href, name);
+      const uri = await adoptIntoAttachmentCache(
+        pathToFileURL(staged).href,
+        name,
+      );
 
       const msg: ChatMessage = {
         id: stableIDFor(name) ?? newMessageId(),
@@ -588,7 +679,13 @@ export function createHandlers(context: HandlerContext): Handlers {
         text: "",
         timestampMs: Date.now(),
         isMine: true,
-        attachment: { type: "document", uri, name, mimeType, sizeBytes: bytes.length },
+        attachment: {
+          type: "document",
+          uri,
+          name,
+          mimeType,
+          sizeBytes: bytes.length,
+        },
         status: "sending",
       };
       const release = holdAttachmentFile(uri);
@@ -632,7 +729,10 @@ export function createHandlers(context: HandlerContext): Handlers {
           : notFound("That message has no file");
       }
       const saved = row.isMine ? null : savedPathFor(channel, row.id);
-      const file = saved !== null ? new File(pathToFileURL(saved).href) : new File(attachment.uri);
+      const file =
+        saved !== null
+          ? new File(pathToFileURL(saved).href)
+          : new File(attachment.uri);
       if (!file.exists) throw notFound("The file is no longer on this node");
       const bytes = await file.bytes();
       return {
@@ -644,7 +744,9 @@ export function createHandlers(context: HandlerContext): Handlers {
 
     openDm: (params) => {
       const service = mesh();
-      return chatRef(openDm(resolvePeer(requireString(params.peer, "peer")), service));
+      return chatRef(
+        openDm(resolvePeer(requireString(params.peer, "peer")), service),
+      );
     },
 
     joinChannel: (params) => {
@@ -652,7 +754,9 @@ export function createHandlers(context: HandlerContext): Handlers {
       const raw = requireString(params.link, "link").trim();
       // A bare #name is the public room a keyless invite link opens.
       const link = parseAirhopLink(
-        raw.startsWith("#") ? `airhop://channel/${encodeURIComponent(raw.slice(1))}` : raw,
+        raw.startsWith("#")
+          ? `airhop://channel/${encodeURIComponent(raw.slice(1))}`
+          : raw,
       );
       if (link === null) {
         throw invalidParams(
@@ -672,29 +776,42 @@ export function createHandlers(context: HandlerContext): Handlers {
 
     joinLocation: (params) => {
       const service = mesh();
-      const geohash = normalizeGeohash(requireString(params.geohash, "geohash"));
+      const geohash = normalizeGeohash(
+        requireString(params.geohash, "geohash"),
+      );
       if (!isValidGeohash(geohash)) {
-        throw invalidParams("A geohash is 2 to 12 characters of 0-9 and b-z (no a, i, l, o)");
+        throw invalidParams(
+          "A geohash is 2 to 12 characters of 0-9 and b-z (no a, i, l, o)",
+        );
       }
-      return chatRef(service.localGeoChannelFor(geohash) ?? service.joinGeohash(geohash));
+      return chatRef(
+        service.localGeoChannelFor(geohash) ?? service.joinGeohash(geohash),
+      );
     },
 
     createChannel: (params) => {
       mesh();
-      const name = requireString(params.name, "name").trim().replace(/^#*/, "#");
+      const name = requireString(params.name, "name")
+        .trim()
+        .replace(/^#*/, "#");
       const bare = name.slice(1);
       if (bare.length < 1) throw invalidParams("Name the channel");
       if (bare.length > MAX_CHANNEL_NAME) {
-        throw invalidParams(`A channel name is at most ${String(MAX_CHANNEL_NAME)} characters`);
+        throw invalidParams(
+          `A channel name is at most ${String(MAX_CHANNEL_NAME)} characters`,
+        );
       }
       // The app's link parser refuses both, so such a name would make a dead link.
       if (/[\s\p{Cc}]/u.test(bare)) {
-        throw invalidParams("A channel name has no spaces or control characters");
+        throw invalidParams(
+          "A channel name has no spaces or control characters",
+        );
       }
       const chat = useChatStore.getState();
       const lowered = name.toLowerCase();
       const taken = chat.channels.some(
-        (c) => !isDmChannel(c) && !isGroupChannel(c) && c.toLowerCase() === lowered,
+        (c) =>
+          !isDmChannel(c) && !isGroupChannel(c) && c.toLowerCase() === lowered,
       );
       if (taken) throw refused(`${name} already exists here`);
       const overNostr = params.overInternet === true;
@@ -702,7 +819,10 @@ export function createHandlers(context: HandlerContext): Handlers {
       // shared only through its invite link, as in the app.
       const key = generateChannelKey();
       const label = chat.joinPrivateChannel(name, key, overNostr);
-      return { ...chatRef(label), link: channelInviteLink(label, key, overNostr) };
+      return {
+        ...chatRef(label),
+        link: channelInviteLink(label, key, overNostr),
+      };
     },
 
     inviteLink: (params) => {
@@ -715,7 +835,11 @@ export function createHandlers(context: HandlerContext): Handlers {
       const key = chat.channelKeys[channel];
       return {
         ...chatRef(channel),
-        link: channelInviteLink(channel, key, chat.channelReach[channel] === "ble+nostr"),
+        link: channelInviteLink(
+          channel,
+          key,
+          chat.channelReach[channel] === "ble+nostr",
+        ),
       };
     },
 
@@ -745,7 +869,10 @@ export function createHandlers(context: HandlerContext): Handlers {
     createGroup: (params) => {
       const service = mesh();
       const name = requireString(params.name, "name").trim();
-      const members = memberCandidates(requireStrings(params.members, "members"), service);
+      const members = memberCandidates(
+        requireStrings(params.members, "members"),
+        service,
+      );
       checkRosterSize(members.length + 1);
       const groupID = service.createGroup(name, members);
       if (groupID === null) throw refused("The group could not be created");
@@ -757,7 +884,10 @@ export function createHandlers(context: HandlerContext): Handlers {
     addGroupMembers: (params) => {
       const service = mesh();
       const groupID = resolveGroup(requireString(params.group, "group"));
-      const members = memberCandidates(requireStrings(params.members, "members"), service);
+      const members = memberCandidates(
+        requireStrings(params.members, "members"),
+        service,
+      );
       if (!service.isGroupCreator(groupID)) {
         throw refused("Only the group's creator changes who is in it");
       }
@@ -766,7 +896,8 @@ export function createHandlers(context: HandlerContext): Handlers {
       const roster = useGroupStore.getState().get(groupID)?.members ?? [];
       const inIt = new Set(roster.map((m) => m.fingerprint.slice(0, 16)));
       const newcomers = members.filter((peerID) => !inIt.has(peerID));
-      if (newcomers.length === 0) throw refused("They are in the group already");
+      if (newcomers.length === 0)
+        throw refused("They are in the group already");
       checkRosterSize(roster.length + newcomers.length);
       if (!service.addGroupMembers(groupID, newcomers)) {
         throw refused("The group could not be changed");
@@ -781,21 +912,29 @@ export function createHandlers(context: HandlerContext): Handlers {
         throw refused("Only the group's creator changes who is in it");
       }
       const group = useGroupStore.getState().get(groupID);
-      const reference = requireString(params.member, "member").trim().replace(/^@/, "");
+      const reference = requireString(params.member, "member")
+        .trim()
+        .replace(/^@/, "");
       const lowered = reference.toLowerCase();
       const members = group?.members ?? [];
       const byKey = members.filter(
-        (m) => m.fingerprint === lowered || m.fingerprint.slice(0, 16) === lowered,
+        (m) =>
+          m.fingerprint === lowered || m.fingerprint.slice(0, 16) === lowered,
       );
       const matches =
         byKey.length > 0
           ? byKey
-          : members.filter((m) => stripIsolates(m.nickname).toLowerCase() === lowered);
+          : members.filter(
+              (m) => stripIsolates(m.nickname).toLowerCase() === lowered,
+            );
       if (matches.length > 1) {
-        throw invalidParams(`More than one member is called ${reference}; use their key`);
+        throw invalidParams(
+          `More than one member is called ${reference}; use their key`,
+        );
       }
       const member = matches[0];
-      if (member === undefined) throw notFound(`No member ${reference} in that group`);
+      if (member === undefined)
+        throw notFound(`No member ${reference} in that group`);
       if (!service.removeGroupMember(groupID, member.fingerprint)) {
         throw refused("The creator cannot be removed");
       }
@@ -828,17 +967,23 @@ export function createHandlers(context: HandlerContext): Handlers {
       const raw = requireString(params.code, "code").trim();
       const code = readContactCode(raw);
       if (code === "expired") {
-        throw refused("That contact code has expired; ask them to show it again");
+        throw refused(
+          "That contact code has expired; ask them to show it again",
+        );
       }
-      if (code === "tampered") throw refused("That contact code is damaged or forged");
+      if (code === "tampered")
+        throw refused("That contact code is damaged or forged");
       if (code !== null) {
         // Pasted, never scanned in person: it may introduce a peer, never
         // replace the keys already held for one, and is not verified.
         const result = service.addVerifiedContact(code, { inPerson: false });
         if (result === "conflict") {
-          throw refused("That card names a different key from the one held for this peer");
+          throw refused(
+            "That card names a different key from the one held for this peer",
+          );
         }
-        if (result !== "added") throw refused("That contact code is damaged or forged");
+        if (result !== "added")
+          throw refused("That contact code is damaged or forged");
         useContactsStore.getState().addContact({
           peerID: code.peerID,
           noisePubKeyHex: bytesToHex(code.noisePubKey),
@@ -859,9 +1004,15 @@ export function createHandlers(context: HandlerContext): Handlers {
       const link = parseAirhopLink(raw);
       const bare = raw.toLowerCase();
       const peerID =
-        link?.kind === "peer" ? link.peerID : /^[0-9a-f]{16}$/.test(bare) ? bare : null;
+        link?.kind === "peer"
+          ? link.peerID
+          : /^[0-9a-f]{16}$/.test(bare)
+            ? bare
+            : null;
       if (peerID === null) {
-        throw invalidParams("Not a contact code, an airhop://peer link or a peer ID");
+        throw invalidParams(
+          "Not a contact code, an airhop://peer link or a peer ID",
+        );
       }
       if (peerID === service.peerID) throw refused("That is this node");
       // An ID proves nothing and seeds no session: the contact is kept, with
@@ -876,7 +1027,11 @@ export function createHandlers(context: HandlerContext): Handlers {
           source: "manual",
         });
       }
-      return { peerID, name: stripIsolates(resolveDisplayName(peerID)), withKeys: false };
+      return {
+        peerID,
+        name: stripIsolates(resolveDisplayName(peerID)),
+        withKeys: false,
+      };
     },
 
     verifyContact: (params) => {
@@ -893,10 +1048,13 @@ export function createHandlers(context: HandlerContext): Handlers {
 
     renameContact: (params) => {
       const peerID = resolvePeer(requireString(params.peer, "peer"));
-      if (typeof params.name !== "string") throw invalidParams("name is required");
+      if (typeof params.name !== "string")
+        throw invalidParams("name is required");
       const contact = useContactsStore.getState().getContact(peerID);
       if (!hasKeys(contact)) {
-        throw refused("Only a contact whose keys this node holds can be renamed");
+        throw refused(
+          "Only a contact whose keys this node holds can be renamed",
+        );
       }
       useContactsStore.getState().setLocalNickname(peerID, params.name.trim());
       return { peerID, name: stripIsolates(resolveDisplayName(peerID)) };
@@ -932,7 +1090,8 @@ export function createHandlers(context: HandlerContext): Handlers {
 
     unblock: (params) => {
       const peerID = resolvePeer(requireString(params.peer, "peer"));
-      if (!useBlockedStore.getState().isBlocked(peerID)) throw notFound("That peer is not blocked");
+      if (!useBlockedStore.getState().isBlocked(peerID))
+        throw notFound("That peer is not blocked");
       useBlockedStore.getState().unblockPeer(peerID);
       return { peerID, name: stripIsolates(resolveDisplayName(peerID)) };
     },
@@ -953,7 +1112,10 @@ export function createHandlers(context: HandlerContext): Handlers {
       ) {
         throw invalidParams("presence is online, away or invisible");
       }
-      const location = params.location === undefined ? undefined : parseLocation(params.location);
+      const location =
+        params.location === undefined
+          ? undefined
+          : parseLocation(params.location);
       if (internet !== undefined) {
         // Tor follows the internet switch and goes first, as on the Network
         // screen.
@@ -963,7 +1125,8 @@ export function createHandlers(context: HandlerContext): Handlers {
       }
       if (gateway !== undefined) settings.setGatewayEnabled(gateway);
       if (bridge !== undefined) settings.setBridgeEnabled(bridge);
-      if (params.presence !== undefined) applyPresence(params.presence, context.nickname);
+      if (params.presence !== undefined)
+        applyPresence(params.presence, context.nickname);
       if (location !== undefined) applyLocation(location, service);
       return settingsView();
     },
@@ -985,22 +1148,32 @@ export function createHandlers(context: HandlerContext): Handlers {
         }
         return url;
       };
-      const add = params.add === undefined ? undefined : relayURL(params.add, "add");
-      const remove = params.remove === undefined ? undefined : relayURL(params.remove, "remove");
+      const add =
+        params.add === undefined ? undefined : relayURL(params.add, "add");
+      const remove =
+        params.remove === undefined
+          ? undefined
+          : relayURL(params.remove, "remove");
       let custom = settings.customRelays;
       if (add !== undefined) {
-        if (custom.includes(add)) throw refused(`${add} is already in the list`);
+        if (custom.includes(add))
+          throw refused(`${add} is already in the list`);
         if (custom.length >= MAX_CUSTOM_RELAYS) {
-          throw refused(`The list holds at most ${String(MAX_CUSTOM_RELAYS)} relays`);
+          throw refused(
+            `The list holds at most ${String(MAX_CUSTOM_RELAYS)} relays`,
+          );
         }
         custom = [...custom, add];
       }
       if (remove !== undefined) {
-        if (!custom.includes(remove)) throw notFound(`${remove} is not in the list`);
+        if (!custom.includes(remove))
+          throw notFound(`${remove} is not in the list`);
         custom = custom.filter((url) => url !== remove);
       }
       if (discovery === false && custom.length === 0) {
-        throw refused("Add a relay first: with discovery off, only the node's own relays are used");
+        throw refused(
+          "Add a relay first: with discovery off, only the node's own relays are used",
+        );
       }
       if (add !== undefined) settings.addCustomRelay(add);
       // Removing the last one turns discovery back on, as in the app.
@@ -1010,7 +1183,8 @@ export function createHandlers(context: HandlerContext): Handlers {
     },
 
     wipe: (params) => {
-      if (params.confirm !== true) throw invalidParams("A wipe needs confirm: true");
+      if (params.confirm !== true)
+        throw invalidParams("A wipe needs confirm: true");
       return context.wipe();
     },
 

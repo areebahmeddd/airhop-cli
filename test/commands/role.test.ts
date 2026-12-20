@@ -40,7 +40,10 @@ async function run(...argv: string[]): Promise<unknown> {
 describe("role --json", () => {
   it("prints the roles in one shape from every verb", async () => {
     const { socketPath } = await serve(
-      fakeHandlers({ settings: () => settings, updateSettings: () => settings }),
+      fakeHandlers({
+        settings: () => settings,
+        updateSettings: () => settings,
+      }),
     );
     vi.stubEnv("AIRHOP_SOCKET", socketPath);
     const shape = { relay: true, courier: true, gateway: true, bridge: false };

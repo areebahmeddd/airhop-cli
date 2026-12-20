@@ -12,9 +12,6 @@
 // under the same name is theirs, not the node's, even where the filesystem
 // gives the new file the old one's inode.
 
-import { constants, copyFileSync, existsSync, rmSync, statSync, type BigIntStats } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   subscribeInboundMessages,
   subscribeRemovedMessages,
@@ -22,6 +19,16 @@ import {
 } from "@store/chat-store";
 import { useSettingsStore } from "@store/settings-store";
 import { safeFileName } from "@utils/safe-file-name";
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  rmSync,
+  statSync,
+  type BigIntStats,
+} from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createLogger, errorCode } from "../log";
 import { openPartition, type KeyValuePartition } from "../storage/kv-store";
 import { storagePaths } from "../storage/storage-root";
@@ -118,7 +125,11 @@ function makeRoom(reservingBytes: number): void {
   for (const key of index.getAllKeys()) {
     const owned = ownedFile(index, key);
     if (owned === null) continue;
-    saved.push({ key, size: Number(owned.stats.size), writtenAt: Number(owned.stats.mtimeMs) });
+    saved.push({
+      key,
+      size: Number(owned.stats.size),
+      writtenAt: Number(owned.stats.mtimeMs),
+    });
   }
   let used = saved.reduce((sum, entry) => sum + entry.size, 0);
   saved.sort((a, b) => a.writtenAt - b.writtenAt);
@@ -163,9 +174,12 @@ export function sweepSavedMedia(nowMs: number = Date.now()): void {
   for (const key of index.getAllKeys()) {
     try {
       const owned = ownedFile(index, key);
-      if (owned !== null && nowMs - Number(owned.stats.mtimeMs) > maxAgeMs) deleteSaved(key);
+      if (owned !== null && nowMs - Number(owned.stats.mtimeMs) > maxAgeMs)
+        deleteSaved(key);
     } catch (error) {
-      log.warn(`could not delete an expired saved attachment (${errorCode(error)})`);
+      log.warn(
+        `could not delete an expired saved attachment (${errorCode(error)})`,
+      );
     }
   }
 }

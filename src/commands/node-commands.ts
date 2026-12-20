@@ -1,11 +1,16 @@
 // The node itself: running it, what state it is in, who it is, what it does
 // for others, and erasing it.
 
+import type { Command } from "commander";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import type { Command } from "commander";
 import type { ApiClient } from "../api/api-client";
-import type { Presence, RelaysView, SettingsView, StatusView } from "../api/protocol";
+import type {
+  Presence,
+  RelaysView,
+  SettingsView,
+  StatusView,
+} from "../api/protocol";
 import { DaemonUnreachableError } from "../api/rpc-client";
 import { SYSTEM_SOCKET } from "../storage/data-paths";
 import { action, withClient, type CommandContext } from "./context";
@@ -36,7 +41,9 @@ function printRelays(output: Output, relays: RelaysView): void {
   const [dm, ...more] = list(relays.messageRelays);
   output.line(`${label("Messages")}${dm}`);
   for (const url of more) output.line(`${" ".repeat(11)}${url}`);
-  output.line(`${label("Connected")}${onOff(output, relays.connected, "yes", "no")}`);
+  output.line(
+    `${label("Connected")}${onOff(output, relays.connected, "yes", "no")}`,
+  );
 }
 
 function printStatus(output: Output, status: StatusView): void {
@@ -48,14 +55,19 @@ function printStatus(output: Output, status: StatusView): void {
   if (bt.problem !== null) radio.push(output.style("red", "down"));
   else {
     // Nothing is wrong yet, but the radio has not reported in.
-    radio.push(bt.poweredOn ? onOff(output, true) : output.style("dim", "starting"));
+    radio.push(
+      bt.poweredOn ? onOff(output, true) : output.style("dim", "starting"),
+    );
     if (bt.advertising) radio.push("advertising");
     if (bt.scanning) radio.push("scanning");
     radio.push(`${String(bt.links)} ${bt.links === 1 ? "link" : "links"}`);
   }
   const where = [bt.adapter, bt.address].filter((x) => x !== null).join(" ");
-  output.line(`${label("Bluetooth")}${radio.join(", ")}${where === "" ? "" : `  (${where})`}`);
-  if (bt.problem !== null) output.line(`${" ".repeat(10)}${RADIO_FIX[bt.problem]}`);
+  output.line(
+    `${label("Bluetooth")}${radio.join(", ")}${where === "" ? "" : `  (${where})`}`,
+  );
+  if (bt.problem !== null)
+    output.line(`${" ".repeat(10)}${RADIO_FIX[bt.problem]}`);
 
   const net = status.internet;
   const internet: string[] = [onOff(output, net.enabled)];
@@ -90,13 +102,22 @@ function printStatus(output: Output, status: StatusView): void {
   );
   output.line(`${label("Data")}${status.dataDir}`);
   if (status.wipeIncomplete) {
-    output.line(output.style("red", "A wipe did not finish; run airhop wipe again"));
+    output.line(
+      output.style("red", "A wipe did not finish; run airhop wipe again"),
+    );
   }
 }
 
 // `role --json`, the same shape whichever verb printed it.
-function roles(settings: SettingsView): Record<"relay" | "courier" | ToggledRole, boolean> {
-  return { relay: true, courier: true, gateway: settings.gateway, bridge: settings.bridge };
+function roles(
+  settings: SettingsView,
+): Record<"relay" | "courier" | ToggledRole, boolean> {
+  return {
+    relay: true,
+    courier: true,
+    gateway: settings.gateway,
+    bridge: settings.bridge,
+  };
 }
 
 function printSettings(output: Output, settings: SettingsView): void {
@@ -105,7 +126,9 @@ function printSettings(output: Output, settings: SettingsView): void {
   output.line(`gateway   ${onOff(output, settings.gateway)}`);
   output.line(`bridge    ${onOff(output, settings.bridge)}`);
   if (settings.bridge && settings.location === null) {
-    output.note("The bridge finds its area from the node's location: airhop location set");
+    output.note(
+      "The bridge finds its area from the node's location: airhop location set",
+    );
   }
   if ((settings.gateway || settings.bridge) && !settings.internet) {
     output.note("Gateway and bridge need the internet: airhop internet enable");
@@ -114,7 +137,9 @@ function printSettings(output: Output, settings: SettingsView): void {
 
 // "37.7749,-122.4194", "37.7749, -122.4194" or "37.7749 -122.4194".
 function parseCoordinates(text: string): { lat: number; lng: number } | null {
-  const match = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(text);
+  const match = /^\s*(-?\d+(?:\.\d+)?)\s*[,\s]\s*(-?\d+(?:\.\d+)?)\s*$/.exec(
+    text,
+  );
   if (match === null) return null;
   return { lat: Number(match[1]), lng: Number(match[2]) };
 }
@@ -144,7 +169,9 @@ async function runDaemon(context: CommandContext): Promise<void> {
   );
   const how = await daemon.done;
   context.output.note(
-    how === "wiped" ? "airhop daemon wiped and stopped" : "airhop daemon stopped",
+    how === "wiped"
+      ? "airhop daemon wiped and stopped"
+      : "airhop daemon stopped",
   );
 }
 
@@ -153,7 +180,8 @@ async function wipe(context: CommandContext, yes: boolean): Promise<void> {
   try {
     client = await context.connectOwn();
   } catch (error) {
-    if (!(error instanceof DaemonUnreachableError) || error.permissionDenied) throw error;
+    if (!(error instanceof DaemonUnreachableError) || error.permissionDenied)
+      throw error;
     client = null;
   }
 
@@ -164,13 +192,15 @@ async function wipe(context: CommandContext, yes: boolean): Promise<void> {
       // one to wipe (see stopOwn), and the named one is wiped from its files
       // instead.
       const other =
-        context.dataDirNamed && path.resolve(context.dataDir) !== path.resolve(status.dataDir);
+        context.dataDirNamed &&
+        path.resolve(context.dataDir) !== path.resolve(status.dataDir);
       if (!other) {
         const sure = await confirm(
           `Erase ${status.nickname}'s identity, keys, chats and files in ${status.dataDir}? This cannot be undone.`,
           yes,
         );
-        if (!sure) throw new CommandError("Nothing was wiped", ExitCode.Failure);
+        if (!sure)
+          throw new CommandError("Nothing was wiped", ExitCode.Failure);
         const result = await client.call("wipe", { confirm: true });
         report(context, result.keysDestroyed, status.dataDir);
         return;
@@ -207,7 +237,10 @@ async function wipe(context: CommandContext, yes: boolean): Promise<void> {
 
 // The socket is the same for every data directory under one runtime directory,
 // so with another one named, the node that answered is not the one to stop.
-async function stopOwn(context: CommandContext, client: ApiClient): Promise<{ stopping: true }> {
+async function stopOwn(
+  context: CommandContext,
+  client: ApiClient,
+): Promise<{ stopping: true }> {
   if (context.dataDirNamed) {
     const status = await client.call("status", {});
     if (path.resolve(context.dataDir) !== path.resolve(status.dataDir)) {
@@ -220,14 +253,20 @@ async function stopOwn(context: CommandContext, client: ApiClient): Promise<{ st
   return client.call("shutdown", {});
 }
 
-function report(context: CommandContext, keysDestroyed: boolean, dataDir: string): void {
+function report(
+  context: CommandContext,
+  keysDestroyed: boolean,
+  dataDir: string,
+): void {
   if (context.output.json) {
     context.output.data({ wiped: true, keysDestroyed, dataDir });
   } else {
     context.output.note(`Wiped ${dataDir}`);
   }
   if (!keysDestroyed) {
-    throw new CommandError("Some keys could not be deleted; run airhop wipe again");
+    throw new CommandError(
+      "Some keys could not be deleted; run airhop wipe again",
+    );
   }
 }
 
@@ -252,7 +291,9 @@ export function registerNodeCommands(program: Command): void {
     .action(
       action(async (context) => {
         const client = await context.connectOwn();
-        const result = await stopOwn(context, client).finally(() => client.close());
+        const result = await stopOwn(context, client).finally(() =>
+          client.close(),
+        );
         if (context.output.json) context.output.data(result);
         else context.output.note("Stopping");
       }),
@@ -264,7 +305,9 @@ export function registerNodeCommands(program: Command): void {
       .description("radio, internet, roles, peers and unread, at a glance")
       .action(
         action(async (context) => {
-          const status = await withClient(context, (client) => client.call("status", {}));
+          const status = await withClient(context, (client) =>
+            client.call("status", {}),
+          );
           if (context.output.json) context.output.data(status);
           else printStatus(context.output, status);
         }),
@@ -275,12 +318,19 @@ export function registerNodeCommands(program: Command): void {
   examples(
     program
       .command("id")
-      .description("this node's name, peer ID, fingerprint, safety words and contact code")
+      .description(
+        "this node's name, peer ID, fingerprint, safety words and contact code",
+      )
       .option("--qr", "draw the contact code as a QR code a phone can scan")
-      .option("--invert", "draw the QR code dark on light, for a light terminal")
+      .option(
+        "--invert",
+        "draw the QR code dark on light, for a light terminal",
+      )
       .action(
         action(async (context, options) => {
-          const id = await withClient(context, (client) => client.call("identity", {}));
+          const id = await withClient(context, (client) =>
+            client.call("identity", {}),
+          );
           const { output } = context;
           if (output.json) {
             output.data(id);
@@ -302,13 +352,17 @@ export function registerNodeCommands(program: Command): void {
 
   const role = program
     .command("role")
-    .description("what this node does for others: relay, courier, gateway, bridge");
+    .description(
+      "what this node does for others: relay, courier, gateway, bridge",
+    );
   role
     .command("list", { isDefault: true })
     .description("show each role")
     .action(
       action(async (context) => {
-        const settings = await withClient(context, (client) => client.call("settings", {}));
+        const settings = await withClient(context, (client) =>
+          client.call("settings", {}),
+        );
         if (context.output.json) context.output.data(roles(settings));
         else printSettings(context.output, settings);
       }),
@@ -334,7 +388,10 @@ export function registerNodeCommands(program: Command): void {
               );
             }
             if (!(TOGGLED_ROLES as readonly string[]).includes(name)) {
-              throw new CommandError(`No role ${name}; use gateway or bridge`, ExitCode.Usage);
+              throw new CommandError(
+                `No role ${name}; use gateway or bridge`,
+                ExitCode.Usage,
+              );
             }
             const settings = await withClient(context, (client) =>
               client.call("updateSettings", { [name as ToggledRole]: value }),
@@ -356,14 +413,17 @@ export function registerNodeCommands(program: Command): void {
   ] as const) {
     internet
       .command(verb)
-      .description(value ? "use the internet when there is one" : "Bluetooth only")
+      .description(
+        value ? "use the internet when there is one" : "Bluetooth only",
+      )
       .action(
         action(async (context) => {
           const settings = await withClient(context, (client) =>
             client.call("updateSettings", { internet: value }),
           );
           if (context.output.json) context.output.data(settings);
-          else context.output.note(`Internet ${settings.internet ? "on" : "off"}`);
+          else
+            context.output.note(`Internet ${settings.internet ? "on" : "off"}`);
         }),
       );
   }
@@ -376,7 +436,9 @@ export function registerNodeCommands(program: Command): void {
     .description("show the relays: your own, discovery, and where DMs go")
     .action(
       action(async (context) => {
-        const relays = await withClient(context, (client) => client.call("relays", {}));
+        const relays = await withClient(context, (client) =>
+          client.call("relays", {}),
+        );
         if (context.output.json) context.output.data(relays);
         else printRelays(context.output, relays);
       }),
@@ -384,7 +446,9 @@ export function registerNodeCommands(program: Command): void {
   examples(
     relay
       .command("add <url>")
-      .description("add a relay of your own, for location channels and the bridge")
+      .description(
+        "add a relay of your own, for location channels and the bridge",
+      )
       .action(
         action(async (context, _options, url: string) => {
           const relays = await withClient(context, (client) =>
@@ -398,7 +462,9 @@ export function registerNodeCommands(program: Command): void {
   );
   relay
     .command("remove <url>")
-    .description("remove a relay of your own; removing the last turns discovery back on")
+    .description(
+      "remove a relay of your own; removing the last turns discovery back on",
+    )
     .action(
       action(async (context, _options, url: string) => {
         const relays = await withClient(context, (client) =>
@@ -410,7 +476,9 @@ export function registerNodeCommands(program: Command): void {
     );
   const discovery = relay
     .command("discovery")
-    .description("whether location channels also use the relays found near them");
+    .description(
+      "whether location channels also use the relays found near them",
+    );
   for (const [verb, value] of [
     ["enable", true],
     ["disable", false],
@@ -441,24 +509,33 @@ export function registerNodeCommands(program: Command): void {
     .description("show the current presence")
     .action(
       action(async (context) => {
-        const settings = await withClient(context, (client) => client.call("settings", {}));
-        if (context.output.json) context.output.data({ presence: settings.presence });
+        const settings = await withClient(context, (client) =>
+          client.call("settings", {}),
+        );
+        if (context.output.json)
+          context.output.data({ presence: settings.presence });
         else context.output.line(settings.presence);
       }),
     );
   examples(
     presence
       .command("set <presence>")
-      .description("online, invisible (no advertising) or away (stops the mesh and the gateway)")
+      .description(
+        "online, invisible (no advertising) or away (stops the mesh and the gateway)",
+      )
       .action(
         action(async (context, _options, value: string) => {
           if (!(PRESENCES as readonly string[]).includes(value)) {
-            throw new CommandError("Presence is online, away or invisible", ExitCode.Usage);
+            throw new CommandError(
+              "Presence is online, away or invisible",
+              ExitCode.Usage,
+            );
           }
           const settings = await withClient(context, (client) =>
             client.call("updateSettings", { presence: value as Presence }),
           );
-          if (context.output.json) context.output.data({ presence: settings.presence });
+          if (context.output.json)
+            context.output.data({ presence: settings.presence });
           else context.output.note(`Presence ${settings.presence}`);
         }),
       ),
@@ -467,25 +544,34 @@ export function registerNodeCommands(program: Command): void {
 
   const location = program
     .command("location")
-    .description("where this node stands, for location channels and the bridge");
+    .description(
+      "where this node stands, for location channels and the bridge",
+    );
   location
     .command("show", { isDefault: true })
     .description("show the location set")
     .action(
       action(async (context) => {
-        const settings = await withClient(context, (client) => client.call("settings", {}));
-        if (context.output.json) context.output.data({ location: settings.location });
+        const settings = await withClient(context, (client) =>
+          client.call("settings", {}),
+        );
+        if (context.output.json)
+          context.output.data({ location: settings.location });
         else if (settings.location === null) context.output.line("not set");
         else {
           const l = settings.location;
-          context.output.line(`${l.geohash}  (${l.lat.toFixed(5)}, ${l.lng.toFixed(5)})`);
+          context.output.line(
+            `${l.geohash}  (${l.lat.toFixed(5)}, ${l.lng.toFixed(5)})`,
+          );
         }
       }),
     );
   examples(
     location
       .command("set <place...>")
-      .description("latitude,longitude or a geohash; only the cell's geohash ever leaves the node")
+      .description(
+        "latitude,longitude or a geohash; only the cell's geohash ever leaves the node",
+      )
       .action(
         action(async (context, _options, words: unknown) => {
           // Variadic so `-33.86 151.21` arrives as two negative numbers rather
@@ -499,7 +585,8 @@ export function registerNodeCommands(program: Command): void {
           );
           const l = settings.location;
           if (context.output.json) context.output.data({ location: l });
-          else if (l !== null) context.output.note(`Location set to ${l.geohash}`);
+          else if (l !== null)
+            context.output.note(`Location set to ${l.geohash}`);
         }),
       ),
     [
@@ -510,13 +597,16 @@ export function registerNodeCommands(program: Command): void {
   );
   location
     .command("clear")
-    .description("forget the location; named location channels go Bluetooth only")
+    .description(
+      "forget the location; named location channels go Bluetooth only",
+    )
     .action(
       action(async (context) => {
         const settings = await withClient(context, (client) =>
           client.call("updateSettings", { location: null }),
         );
-        if (context.output.json) context.output.data({ location: settings.location });
+        if (context.output.json)
+          context.output.data({ location: settings.location });
         else context.output.note("Location cleared");
       }),
     );
@@ -526,7 +616,9 @@ export function registerNodeCommands(program: Command): void {
       .command("wipe")
       .description("erase this node's identity, keys, chats and files")
       .option("-y, --yes", "do not ask first")
-      .action(action(async (context, options) => wipe(context, options.yes === true))),
+      .action(
+        action(async (context, options) => wipe(context, options.yes === true)),
+      ),
     ["airhop wipe", "airhop wipe --yes"],
   );
 }

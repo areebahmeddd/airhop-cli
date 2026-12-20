@@ -14,7 +14,13 @@ interface ChatListProps {
   color: boolean;
 }
 
-export function ChatList({ chats, selected, width, height, color }: ChatListProps) {
+export function ChatList({
+  chats,
+  selected,
+  width,
+  height,
+  color,
+}: ChatListProps) {
   const index = Math.max(
     0,
     chats.findIndex((chat) => chat.id === selected),
@@ -25,7 +31,13 @@ export function ChatList({ chats, selected, width, height, color }: ChatListProp
   );
   const visible = chats.slice(first, first + height);
   return (
-    <Box flexDirection="column" width={width} height={height} flexShrink={0} overflow="hidden">
+    <Box
+      flexDirection="column"
+      width={width}
+      height={height}
+      flexShrink={0}
+      overflow="hidden"
+    >
       {visible.map((chat) => {
         const unread = chat.unread > 0 ? ` ${String(chat.unread)}` : "";
         const isSelected = chat.id === selected;
@@ -33,14 +45,19 @@ export function ChatList({ chats, selected, width, height, color }: ChatListProp
         // survives a terminal with no color or inverse.
         const marker = isSelected ? "› " : "  ";
         const mark = chat.verified ? ` ${VERIFIED_MARK}` : "";
-        const label = clipToWidth(sanitize(chat.label), width - 2 - mark.length - unread.length);
+        const label = clipToWidth(
+          sanitize(chat.label),
+          width - 2 - mark.length - unread.length,
+        );
         return (
           <Box key={chat.id} height={1} flexShrink={0}>
             <Text bold={isSelected}>{marker}</Text>
             <Text inverse={isSelected} bold={chat.unread > 0}>
               {label}
             </Text>
-            {mark !== "" && <Text color={color ? "blue" : undefined}>{mark}</Text>}
+            {mark !== "" && (
+              <Text color={color ? "blue" : undefined}>{mark}</Text>
+            )}
             <Box flexGrow={1} />
             <Text bold>{unread}</Text>
           </Box>

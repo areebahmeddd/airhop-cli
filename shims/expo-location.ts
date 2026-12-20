@@ -115,7 +115,9 @@ export async function getLastKnownPositionAsync(
   return position();
 }
 
-export async function getCurrentPositionAsync(_options?: LocationOptions): Promise<LocationObject> {
+export async function getCurrentPositionAsync(
+  _options?: LocationOptions,
+): Promise<LocationObject> {
   const current = position();
   if (current === null) {
     throw Object.assign(new Error("No location is set for this node"), {

@@ -4,8 +4,8 @@
 import type { Command } from "commander";
 import type { ApiClient } from "../api/api-client";
 import { RpcClient } from "../api/rpc-client";
-import { isLogLevel, setLogLevel } from "../log";
 import { parseSocks5, type Socks5Endpoint } from "../daemon/socks5-address";
+import { isLogLevel, setLogLevel } from "../log";
 import {
   clientSocketCandidates,
   isSharedSocket,
@@ -55,13 +55,20 @@ function contextFor(command: Command): CommandContext {
     setLogLevel(level);
   }
   const socks5Raw = options.socks5 ?? process.env.AIRHOP_SOCKS5;
-  const socks5 = socks5Raw === undefined || socks5Raw === "" ? null : parseSocks5(socks5Raw);
+  const socks5 =
+    socks5Raw === undefined || socks5Raw === "" ? null : parseSocks5(socks5Raw);
   if (socks5Raw !== undefined && socks5Raw !== "" && socks5 === null) {
-    throw new CommandError(`Not a SOCKS5 address: ${socks5Raw} (use host:port)`, ExitCode.Usage);
+    throw new CommandError(
+      `Not a SOCKS5 address: ${socks5Raw} (use host:port)`,
+      ExitCode.Usage,
+    );
   }
   const overrides = { dataDir: options.dataDir, socketPath: options.socket };
   const socketPath = resolveSocketPath(overrides);
-  const output = createOutput({ json: options.json === true, color: colorWanted(options.color) });
+  const output = createOutput({
+    json: options.json === true,
+    color: colorWanted(options.color),
+  });
   const candidates = clientSocketCandidates(overrides);
   let noted = false;
   const connect = async (sockets: string[]): Promise<ApiClient> => {
@@ -83,7 +90,9 @@ function contextFor(command: Command): CommandContext {
   return {
     output,
     dataDir: resolveDataDir(overrides),
-    dataDirNamed: options.dataDir !== undefined || (process.env.AIRHOP_DATA_DIR ?? "") !== "",
+    dataDirNamed:
+      options.dataDir !== undefined ||
+      (process.env.AIRHOP_DATA_DIR ?? "") !== "",
     socketPath,
     socks5,
     adapter: options.adapter ?? process.env.AIRHOP_ADAPTER ?? null,
@@ -109,7 +118,11 @@ export async function withClient<T>(
 // A commander action that gets its context first. Commander passes the
 // positional arguments, then the command's options, then the command.
 export function action<A extends string[]>(
-  body: (context: CommandContext, options: Record<string, unknown>, ...args: A) => Promise<void>,
+  body: (
+    context: CommandContext,
+    options: Record<string, unknown>,
+    ...args: A
+  ) => Promise<void>,
 ): (...raw: unknown[]) => Promise<void> {
   return async (...raw) => {
     const command = raw[raw.length - 1] as Command;

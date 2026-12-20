@@ -17,7 +17,9 @@ export interface FileToSend {
 // The chat screen has no shell to expand a leading ~, so it is done here.
 function expandHome(filePath: string): string {
   if (filePath === "~") return homedir();
-  return filePath.startsWith("~/") ? path.join(homedir(), filePath.slice(2)) : filePath;
+  return filePath.startsWith("~/")
+    ? path.join(homedir(), filePath.slice(2))
+    : filePath;
 }
 
 export async function readFileToSend(given: string): Promise<FileToSend> {
@@ -31,7 +33,9 @@ export async function readFileToSend(given: string): Promise<FileToSend> {
   } catch (error) {
     if (error instanceof CommandError) throw error;
     const code = (error as NodeJS.ErrnoException).code;
-    throw new CommandError(code === "ENOENT" ? `No file at ${given}` : `Cannot read ${given}`);
+    throw new CommandError(
+      code === "ENOENT" ? `No file at ${given}` : `Cannot read ${given}`,
+    );
   }
   if (size > MAX_FILE_BYTES) {
     throw new CommandError(

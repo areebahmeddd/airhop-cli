@@ -50,7 +50,9 @@ export type NotificationContentInput = Partial<NotificationContent> & {
 };
 
 export type NotificationTriggerInput =
-  null | { type: SchedulableTriggerInputTypes; [key: string]: unknown } | { channelId: string };
+  | null
+  | { type: SchedulableTriggerInputTypes; [key: string]: unknown }
+  | { channelId: string };
 
 export interface NotificationRequest {
   identifier: string;
@@ -90,7 +92,9 @@ export interface NotificationBehavior {
 }
 
 export interface NotificationHandler {
-  handleNotification: (notification: Notification) => Promise<NotificationBehavior>;
+  handleNotification: (
+    notification: Notification,
+  ) => Promise<NotificationBehavior>;
 }
 
 export interface NotificationChannelInput {
@@ -120,7 +124,9 @@ export async function requestPermissionsAsync(): Promise<NotificationPermissions
   return DENIED;
 }
 
-export function setNotificationHandler(_handler: NotificationHandler | null): void {}
+export function setNotificationHandler(
+  _handler: NotificationHandler | null,
+): void {}
 
 export async function setNotificationChannelAsync(
   _id: string,
@@ -155,19 +161,27 @@ export async function scheduleNotificationAsync(
   return request.identifier ?? "";
 }
 
-export async function getPresentedNotificationsAsync(): Promise<Notification[]> {
+export async function getPresentedNotificationsAsync(): Promise<
+  Notification[]
+> {
   return [];
 }
 
-export async function getAllScheduledNotificationsAsync(): Promise<NotificationRequest[]> {
+export async function getAllScheduledNotificationsAsync(): Promise<
+  NotificationRequest[]
+> {
   return [];
 }
 
-export async function dismissNotificationAsync(_identifier: string): Promise<void> {}
+export async function dismissNotificationAsync(
+  _identifier: string,
+): Promise<void> {}
 
 export async function dismissAllNotificationsAsync(): Promise<void> {}
 
-export async function cancelScheduledNotificationAsync(_identifier: string): Promise<void> {}
+export async function cancelScheduledNotificationAsync(
+  _identifier: string,
+): Promise<void> {}
 
 export async function cancelAllScheduledNotificationsAsync(): Promise<void> {}
 

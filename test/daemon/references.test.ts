@@ -28,7 +28,9 @@ async function load() {
       creatorFingerprint: "",
       key: "00".repeat(32),
     };
-    useGroupStore.setState({ groups: [...useGroupStore.getState().groups, group] });
+    useGroupStore.setState({
+      groups: [...useGroupStore.getState().groups, group],
+    });
   };
   return { ...references, meet, form };
 }

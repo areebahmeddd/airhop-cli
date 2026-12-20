@@ -47,7 +47,8 @@ export class BluezObjects {
     ) {
       const [path, interfaces] = signal.body as [string, InterfaceMap];
       const current = this.objects.get(path) ?? {};
-      for (const [iface, props] of Object.entries(interfaces)) current[iface] = { ...props };
+      for (const [iface, props] of Object.entries(interfaces))
+        current[iface] = { ...props };
       this.objects.set(path, current);
       return { kind: "added", path, interfaces: Object.keys(interfaces) };
     }
@@ -66,7 +67,11 @@ export class BluezObjects {
       signal.interface === "org.freedesktop.DBus.Properties" &&
       signal.member === "PropertiesChanged"
     ) {
-      const [iface, changed, invalidated] = signal.body as [string, Properties, string[]];
+      const [iface, changed, invalidated] = signal.body as [
+        string,
+        Properties,
+        string[],
+      ];
       const current = this.objects.get(signal.path);
       const props = current?.[iface];
       if (current === undefined || props === undefined) return null;
@@ -99,7 +104,10 @@ export class BluezObjects {
   devicesOf(adapterPath: string): string[] {
     const prefix = `${adapterPath}/`;
     return [...this.objects.entries()]
-      .filter(([path, interfaces]) => path.startsWith(prefix) && DEVICE_IFACE in interfaces)
+      .filter(
+        ([path, interfaces]) =>
+          path.startsWith(prefix) && DEVICE_IFACE in interfaces,
+      )
       .map(([path]) => path);
   }
 
@@ -116,7 +124,9 @@ export class BluezObjects {
   }
 
   isConnected(devicePath: string): boolean {
-    return variantBoolean(this.get(devicePath, DEVICE_IFACE), "Connected") === true;
+    return (
+      variantBoolean(this.get(devicePath, DEVICE_IFACE), "Connected") === true
+    );
   }
 }
 
@@ -131,6 +141,8 @@ export function devicePathOf(path: string): string | null {
 // The address BlueZ encodes in a device path, for a device whose object has
 // already gone: dev_AA_BB_CC_DD_EE_FF is AA:BB:CC:DD:EE:FF.
 export function addressFromDevicePath(devicePath: string): string | null {
-  const match = /\/dev_([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})$/.exec(devicePath);
+  const match = /\/dev_([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})$/.exec(
+    devicePath,
+  );
   return match?.[1]?.replaceAll("_", ":").toUpperCase() ?? null;
 }

@@ -81,12 +81,23 @@ describe("the daemon", () => {
   });
 
   it("posts to #bluetooth, stores it, and tells subscribers", async () => {
-    const sent = await client.call("send", { chat: "#bluetooth", text: "hello mesh" });
-    expect(sent.message).toMatchObject({ mine: true, text: "hello mesh", chat: "#bluetooth" });
+    const sent = await client.call("send", {
+      chat: "#bluetooth",
+      text: "hello mesh",
+    });
+    expect(sent.message).toMatchObject({
+      mine: true,
+      text: "hello mesh",
+      chat: "#bluetooth",
+    });
     const page = await client.call("read", { chat: "#bluetooth", limit: 10 });
     expect(page.messages.map((m) => m.text)).toContain("hello mesh");
     await new Promise((r) => setTimeout(r, 100));
-    expect(events.some((e) => e.type === "message" && e.message.text === "hello mesh")).toBe(true);
+    expect(
+      events.some(
+        (e) => e.type === "message" && e.message.text === "hello mesh",
+      ),
+    ).toBe(true);
   });
 
   it("refuses a public message longer than the app allows", async () => {
@@ -100,15 +111,21 @@ describe("the daemon", () => {
     const created = await client.call("createChannel", { name: "ops" });
     expect(created.link).toMatch(/^airhop:\/\/channel\/ops\?k=/);
     await client.call("leave", { chat: "#ops" });
-    expect((await client.call("chats", {})).map((c) => c.id)).not.toContain("#ops");
+    expect((await client.call("chats", {})).map((c) => c.id)).not.toContain(
+      "#ops",
+    );
     const joined = await client.call("joinChannel", { link: created.link });
     expect(joined).toEqual({ chat: "#ops", label: "#ops" });
-    expect((await client.call("inviteLink", { chat: "#ops" })).link).toBe(created.link);
+    expect((await client.call("inviteLink", { chat: "#ops" })).link).toBe(
+      created.link,
+    );
   });
 
   it("refuses a private channel message past the app's composer ceiling", async () => {
     await client.call("createChannel", { name: "night" });
-    const chat = (await client.call("chats", {})).find((c) => c.id === "#night");
+    const chat = (await client.call("chats", {})).find(
+      (c) => c.id === "#night",
+    );
     expect(chat?.composeLimit).toEqual({ max: 2000, unit: "characters" });
     const error = await client
       .call("send", { chat: "#night", text: "x".repeat(2_001) })
@@ -119,7 +136,9 @@ describe("the daemon", () => {
 
   it("refuses a channel name its invite link could not carry", async () => {
     for (const name of ["two words", "bell\u0007"]) {
-      const error = await client.call("createChannel", { name }).catch((e: unknown) => e);
+      const error = await client
+        .call("createChannel", { name })
+        .catch((e: unknown) => e);
       expect((error as RpcError).code).toBe(ErrorCode.InvalidParams);
     }
   });
@@ -131,31 +150,55 @@ describe("the daemon", () => {
       location: { lat: 37.7749, lng: -122.4194 },
     });
     expect(settings.location?.geohash).toBe("9q8yyk8");
-    const byGeohash = await client.call("updateSettings", { location: { geohash: "u4pruyd" } });
+    const byGeohash = await client.call("updateSettings", {
+      location: { geohash: "u4pruyd" },
+    });
     expect(byGeohash.location?.geohash.startsWith("u4pruyd")).toBe(true);
     const cleared = await client.call("updateSettings", { location: null });
     expect(cleared.location).toBeNull();
   });
 
   it("switches roles and presence", async () => {
-    const roles = await client.call("updateSettings", { gateway: true, bridge: true });
+    const roles = await client.call("updateSettings", {
+      gateway: true,
+      bridge: true,
+    });
     expect(roles).toMatchObject({ gateway: true, bridge: true });
     // Away stops the mesh, and Airhop turns the gateway off with it.
     const away = await client.call("updateSettings", { presence: "away" });
-    expect(away).toMatchObject({ gateway: false, bridge: true, presence: "away" });
-    const back = await client.call("updateSettings", { bridge: false, presence: "online" });
-    expect(back).toMatchObject({ gateway: false, bridge: false, presence: "online" });
+    expect(away).toMatchObject({
+      gateway: false,
+      bridge: true,
+      presence: "away",
+    });
+    const back = await client.call("updateSettings", {
+      bridge: false,
+      presence: "online",
+    });
+    expect(back).toMatchObject({
+      gateway: false,
+      bridge: false,
+      presence: "online",
+    });
   });
 
   it("adds a contact by peer ID, blocks and unblocks them", async () => {
     const added = await client.call("addContact", { code: "0123456789abcdef" });
-    expect(added).toMatchObject({ peerID: "0123456789abcdef", withKeys: false });
-    expect((await client.call("contacts", {})).map((c) => c.peerID)).toContain("0123456789abcdef");
+    expect(added).toMatchObject({
+      peerID: "0123456789abcdef",
+      withKeys: false,
+    });
+    expect((await client.call("contacts", {})).map((c) => c.peerID)).toContain(
+      "0123456789abcdef",
+    );
     const { chat } = await client.call("openDm", { peer: "0123456789abcdef" });
-    const listed = async () => (await client.call("chats", {})).map((c) => c.id);
+    const listed = async () =>
+      (await client.call("chats", {})).map((c) => c.id);
     expect(await listed()).toContain(chat);
     await client.call("block", { peer: "0123456789abcdef" });
-    expect((await client.call("blocked", {})).map((b) => b.peerID)).toEqual(["0123456789abcdef"]);
+    expect((await client.call("blocked", {})).map((b) => b.peerID)).toEqual([
+      "0123456789abcdef",
+    ]);
     expect(await listed()).not.toContain(chat);
     const refused = await client
       .call("send", { chat: "0123456789abcdef", text: "hi" })
@@ -168,18 +211,29 @@ describe("the daemon", () => {
   it("refuses a file in a room that carries none, and says when nobody took one", async () => {
     const data = Buffer.from("notes").toString("base64");
     const refused = await client
-      .call("sendFile", { chat: "geohash:9q8yy", name: "a.txt", dataBase64: data })
+      .call("sendFile", {
+        chat: "geohash:9q8yy",
+        name: "a.txt",
+        dataBase64: data,
+      })
       .catch((e: unknown) => e);
     expect((refused as RpcError).code).toBe(ErrorCode.Refused);
     // No radio here, so nobody is in range: the file never leaves, and the
     // command says so rather than report it sent.
     const unsent = await client
-      .call("sendFile", { chat: "#bluetooth", name: "../../a.txt", dataBase64: data })
+      .call("sendFile", {
+        chat: "#bluetooth",
+        name: "../../a.txt",
+        dataBase64: data,
+      })
       .catch((e: unknown) => e);
     expect((unsent as RpcError).code).toBe(ErrorCode.Refused);
     const page = await client.call("read", { chat: "#bluetooth", limit: 200 });
     const row = page.messages.findLast((m) => m.attachment !== null);
-    expect(row).toMatchObject({ status: "failed", attachment: { name: "a.txt" } });
+    expect(row).toMatchObject({
+      status: "failed",
+      attachment: { name: "a.txt" },
+    });
   });
 
   it("keeps relays of its own, and never discovery off with none to use", async () => {
@@ -187,23 +241,35 @@ describe("the daemon", () => {
       .call("updateRelays", { discovery: false })
       .catch((e: unknown) => e);
     expect((refusedOff as RpcError).code).toBe(ErrorCode.Refused);
-    expect(await client.call("relays", {})).toMatchObject({ custom: [], discovery: true });
-    const added = await client.call("updateRelays", { add: "relay.example.com" });
+    expect(await client.call("relays", {})).toMatchObject({
+      custom: [],
+      discovery: true,
+    });
+    const added = await client.call("updateRelays", {
+      add: "relay.example.com",
+    });
     expect(added.custom).toEqual(["wss://relay.example.com"]);
     const repeat = await client
       .call("updateRelays", { add: "wss://relay.example.com/" })
       .catch((e: unknown) => e);
     expect((repeat as RpcError).code).toBe(ErrorCode.Refused);
-    expect((await client.call("updateRelays", { discovery: false })).discovery).toBe(false);
+    expect(
+      (await client.call("updateRelays", { discovery: false })).discovery,
+    ).toBe(false);
     // Removing the last one turns discovery back on, as in the app.
-    const removed = await client.call("updateRelays", { remove: "relay.example.com" });
+    const removed = await client.call("updateRelays", {
+      remove: "relay.example.com",
+    });
     expect(removed).toMatchObject({ custom: [], discovery: true });
   });
 
   it("checks every setting before changing any", async () => {
     const before = await client.call("settings", {});
     const refused = await client
-      .call("updateSettings", { gateway: !before.gateway, presence: "busy" as "away" })
+      .call("updateSettings", {
+        gateway: !before.gateway,
+        presence: "busy" as "away",
+      })
       .catch((e: unknown) => e);
     expect((refused as RpcError).code).toBe(ErrorCode.InvalidParams);
     expect((await client.call("settings", {})).gateway).toBe(before.gateway);
@@ -229,14 +295,23 @@ describe("the daemon", () => {
       text: "",
       timestampMs: Date.now(),
       isMine: false,
-      attachment: { type: "document", uri: pathToFileURL(source).href, name: ".hidden report.pdf" },
+      attachment: {
+        type: "document",
+        uri: pathToFileURL(source).href,
+        name: ".hidden report.pdf",
+      },
     });
     const downloads = path.join(dir, "downloads");
     expect(readdirSync(downloads)).toEqual(["hidden_report.pdf"]);
     const page = await client.call("read", { chat: "#bluetooth", limit: 200 });
     const row = page.messages.find((m) => m.id === "inbound-file");
-    expect(row?.attachment?.path).toBe(path.join(downloads, "hidden_report.pdf"));
-    const file = await client.call("getFile", { chat: "#bluetooth", message: "inbound-file" });
+    expect(row?.attachment?.path).toBe(
+      path.join(downloads, "hidden_report.pdf"),
+    );
+    const file = await client.call("getFile", {
+      chat: "#bluetooth",
+      message: "inbound-file",
+    });
     expect(file.name).toBe("hidden_report.pdf");
     useChatStore.getState().removeMessage("#bluetooth", "inbound-file");
     expect(readdirSync(downloads)).toEqual([]);
@@ -254,7 +329,11 @@ describe("the daemon", () => {
       text: "",
       timestampMs: Date.now(),
       isMine: false,
-      attachment: { type: "document", uri: pathToFileURL(source).href, name: "notes.txt" },
+      attachment: {
+        type: "document",
+        uri: pathToFileURL(source).href,
+        name: "notes.txt",
+      },
     });
     const saved = path.join(dir, "downloads", "notes.txt");
     rmSync(saved);
@@ -275,12 +354,20 @@ describe("the daemon", () => {
       text: "",
       timestampMs: Date.now(),
       isMine: false,
-      attachment: { type: "document", uri: pathToFileURL(source).href, name: "plan.txt" },
+      attachment: {
+        type: "document",
+        uri: pathToFileURL(source).href,
+        name: "plan.txt",
+      },
     });
     const downloads = path.join(dir, "downloads");
     const pathOf = async (): Promise<string | null | undefined> => {
-      const page = await client.call("read", { chat: "#bluetooth", limit: 200 });
-      return page.messages.find((m) => m.id === "inbound-plan")?.attachment?.path;
+      const page = await client.call("read", {
+        chat: "#bluetooth",
+        limit: 200,
+      });
+      return page.messages.find((m) => m.id === "inbound-plan")?.attachment
+        ?.path;
     };
     chmodSync(downloads, 0o000);
     try {
@@ -304,7 +391,11 @@ describe("the daemon", () => {
       text: "",
       timestampMs: Date.now(),
       isMine: false,
-      attachment: { type: "document", uri: pathToFileURL(source).href, name: "old.txt" },
+      attachment: {
+        type: "document",
+        uri: pathToFileURL(source).href,
+        name: "old.txt",
+      },
     });
     const saved = path.join(dir, "downloads", "old.txt");
     const { sweepSavedMedia } = await import("../../src/daemon/downloads");
@@ -317,7 +408,9 @@ describe("the daemon", () => {
   });
 
   it("answers an unknown chat with not found", async () => {
-    const missing = await client.call("read", { chat: "#nope" }).catch((e: unknown) => e);
+    const missing = await client
+      .call("read", { chat: "#nope" })
+      .catch((e: unknown) => e);
     expect((missing as RpcError).code).toBe(ErrorCode.NotFound);
   });
 

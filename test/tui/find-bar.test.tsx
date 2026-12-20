@@ -2,7 +2,10 @@ import { renderToString } from "ink";
 import { describe, expect, it } from "vitest";
 import { FindBar } from "../../src/tui/find-bar";
 
-const draw = (text: string, matches: { position: number; total: number } | null) =>
+const draw = (
+  text: string,
+  matches: { position: number; total: number } | null,
+) =>
   renderToString(
     <FindBar
       editor={{ text, cursor: Array.from(text).length }}
@@ -16,8 +19,12 @@ const draw = (text: string, matches: { position: number; total: number } | null)
 
 describe("FindBar", () => {
   it("shows what it looks for and where it stands", () => {
-    expect(draw("gate", { position: 1, total: 3 })).toMatch(/^find > gate +2 of 3$/);
-    expect(draw("zzz", { position: -1, total: 0 })).toMatch(/^find > zzz +No matches$/);
+    expect(draw("gate", { position: 1, total: 3 })).toMatch(
+      /^find > gate +2 of 3$/,
+    );
+    expect(draw("zzz", { position: -1, total: 0 })).toMatch(
+      /^find > zzz +No matches$/,
+    );
     expect(draw("", null)).toBe("find >");
   });
 

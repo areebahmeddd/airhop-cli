@@ -22,7 +22,14 @@ describe("ChatList", () => {
   it("marks a verified contact's DM", () => {
     const out = renderToString(
       <ChatList
-        chats={[chat("dm:ab", { kind: "dm", label: "alice", verified: true, unread: 2 })]}
+        chats={[
+          chat("dm:ab", {
+            kind: "dm",
+            label: "alice",
+            verified: true,
+            unread: 2,
+          }),
+        ]}
         selected={null}
         width={20}
         height={2}
@@ -36,7 +43,11 @@ describe("ChatList", () => {
   it("keeps a long or hostile label to one row", () => {
     const out = renderToString(
       <ChatList
-        chats={[chat("x", { label: "a very long channel name\u001b[2J that goes on" })]}
+        chats={[
+          chat("x", {
+            label: "a very long channel name\u001b[2J that goes on",
+          }),
+        ]}
         selected={null}
         width={16}
         height={2}

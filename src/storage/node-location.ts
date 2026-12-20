@@ -41,7 +41,9 @@ export function writeNodeLocation(location: NodeLocation | null): void {
     return;
   }
   if (!isValidLocation(location)) {
-    throw new RangeError("Latitude must be within ±90 and longitude within ±180");
+    throw new RangeError(
+      "Latitude must be within ±90 and longitude within ±180",
+    );
   }
   partition.set(LAT, location.lat);
   partition.set(LNG, location.lng);

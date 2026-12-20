@@ -18,7 +18,10 @@ function startingWith(names: readonly string[], prefix: string): string[] {
   return names.filter((name) => name.toLowerCase().startsWith(prefix));
 }
 
-export function completionsFor(editor: EditorState, names: readonly string[]): Completion | null {
+export function completionsFor(
+  editor: EditorState,
+  names: readonly string[],
+): Completion | null {
   const chars = graphemes(editor.text);
   let from = editor.cursor;
   while (from > 0 && !/\s/u.test(chars[from - 1])) from -= 1;
@@ -27,7 +30,9 @@ export function completionsFor(editor: EditorState, names: readonly string[]): C
   const typed = word.toLowerCase();
   let options: string[] = [];
   if (before === "" && word.startsWith("/")) {
-    options = SLASH_COMMANDS.filter((c) => c.startsWith(typed.slice(1))).map((c) => `/${c}`);
+    options = SLASH_COMMANDS.filter((c) => c.startsWith(typed.slice(1))).map(
+      (c) => `/${c}`,
+    );
   } else if (word.startsWith("@")) {
     options = startingWith(names, typed.slice(1)).map((name) => `@${name}`);
   } else if (/^\/(dm|msg|hug|slap)\s+$/i.test(before)) {
@@ -45,7 +50,8 @@ export function applyCompletion(
 ): EditorState {
   const chars = graphemes(editor.text);
   const after = chars.slice(editor.cursor);
-  const spaced = after.length > 0 && /\s/u.test(after[0]) ? option : `${option} `;
+  const spaced =
+    after.length > 0 && /\s/u.test(after[0]) ? option : `${option} `;
   const head = [...chars.slice(0, completion.from), ...graphemes(spaced)];
   return { text: [...head, ...after].join(""), cursor: head.length };
 }

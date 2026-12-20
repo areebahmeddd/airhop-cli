@@ -20,12 +20,19 @@ export default defineConfig([
       "no-restricted-syntax": [
         "error",
         {
-          selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+          selector:
+            "CallExpression[callee.object.name='Math'][callee.property.name='random']",
           message: "Use crypto.getRandomValues for anything that matters.",
         },
       ],
-      "no-warning-comments": ["error", { terms: ["todo", "fixme", "xxx"], location: "start" }],
-      "@typescript-eslint/consistent-type-imports": ["error", { fixStyle: "inline-type-imports" }],
+      "no-warning-comments": [
+        "error",
+        { terms: ["todo", "fixme", "xxx"], location: "start" },
+      ],
+      "@typescript-eslint/consistent-type-imports": [
+        "error",
+        { fixStyle: "inline-type-imports" },
+      ],
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },

@@ -41,13 +41,20 @@ function firstOf(value: string | undefined): string | undefined {
   return nonEmpty(value?.split(":")[0]);
 }
 
-export function resolveDataDir(overrides: PathOverrides = {}, env: Env = process.env): string {
+export function resolveDataDir(
+  overrides: PathOverrides = {},
+  env: Env = process.env,
+): string {
   const explicit =
-    nonEmpty(overrides.dataDir) ?? nonEmpty(env.AIRHOP_DATA_DIR) ?? firstOf(env.STATE_DIRECTORY);
+    nonEmpty(overrides.dataDir) ??
+    nonEmpty(env.AIRHOP_DATA_DIR) ??
+    firstOf(env.STATE_DIRECTORY);
   if (explicit !== undefined) return path.resolve(explicit);
   const xdg = nonEmpty(env.XDG_DATA_HOME);
   const base =
-    xdg !== undefined && path.isAbsolute(xdg) ? xdg : path.join(homedir(), ".local", "share");
+    xdg !== undefined && path.isAbsolute(xdg)
+      ? xdg
+      : path.join(homedir(), ".local", "share");
   return path.join(base, "airhop");
 }
 
@@ -70,8 +77,12 @@ export const SYSTEM_SOCKET = "/run/airhop/airhop.sock";
 // Where a daemon started with these settings listens. A user without
 // XDG_RUNTIME_DIR (a plain `su`, some SSH setups) gets a socket in the data
 // directory, which is private to them as well.
-export function resolveSocketPath(overrides: PathOverrides = {}, env: Env = process.env): string {
-  const explicit = nonEmpty(overrides.socketPath) ?? nonEmpty(env.AIRHOP_SOCKET);
+export function resolveSocketPath(
+  overrides: PathOverrides = {},
+  env: Env = process.env,
+): string {
+  const explicit =
+    nonEmpty(overrides.socketPath) ?? nonEmpty(env.AIRHOP_SOCKET);
   if (explicit !== undefined) return path.resolve(explicit);
   const runtime = firstOf(env.RUNTIME_DIRECTORY);
   if (runtime !== undefined) return path.join(runtime, "airhop.sock");
@@ -82,11 +93,15 @@ export function resolveSocketPath(overrides: PathOverrides = {}, env: Env = proc
 
 // The system service's socket, or one under the runtime directory systemd made
 // for a unit: shared with the unit's group rather than private to its user.
-export function isSharedSocket(socketPath: string, env: Env = process.env): boolean {
+export function isSharedSocket(
+  socketPath: string,
+  env: Env = process.env,
+): boolean {
   const runtime = firstOf(env.RUNTIME_DIRECTORY);
   return (
     socketPath === SYSTEM_SOCKET ||
-    (runtime !== undefined && socketPath.startsWith(`${path.resolve(runtime)}/`))
+    (runtime !== undefined &&
+      socketPath.startsWith(`${path.resolve(runtime)}/`))
   );
 }
 
@@ -97,7 +112,8 @@ export function clientSocketCandidates(
   env: Env = process.env,
 ): string[] {
   const own = resolveSocketPath(overrides, env);
-  const explicit = nonEmpty(overrides.socketPath) ?? nonEmpty(env.AIRHOP_SOCKET);
+  const explicit =
+    nonEmpty(overrides.socketPath) ?? nonEmpty(env.AIRHOP_SOCKET);
   if (explicit !== undefined || own === SYSTEM_SOCKET) return [own];
   return [own, SYSTEM_SOCKET];
 }

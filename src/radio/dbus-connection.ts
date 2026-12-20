@@ -13,8 +13,8 @@ import {
   MessageType,
   systemBus,
   Variant,
-  type MessageBus,
   type interface as dbusInterface,
+  type MessageBus,
 } from "@particle/dbus-next";
 import type { EventEmitter } from "node:events";
 import type { Duplex } from "node:stream";
@@ -40,7 +40,9 @@ export interface SignalMessage {
 
 class CallTimeoutError extends Error {
   constructor(member: string, timeoutMs: number) {
-    super(`D-Bus call ${member} got no reply within ${String(timeoutMs / 1000)} s`);
+    super(
+      `D-Bus call ${member} got no reply within ${String(timeoutMs / 1000)} s`,
+    );
     this.name = "CallTimeoutError";
   }
 }
@@ -124,7 +126,11 @@ export class DbusConnection implements RadioBus {
         timer = setTimeout(() => {
           bus.removeListener("connect", ok);
           bus.removeListener("error", fail);
-          reject(new Error(`the system bus did not answer within ${String(timeoutMs / 1000)} s`));
+          reject(
+            new Error(
+              `the system bus did not answer within ${String(timeoutMs / 1000)} s`,
+            ),
+          );
         }, timeoutMs);
         timer.unref();
       });
@@ -134,7 +140,9 @@ export class DbusConnection implements RadioBus {
       bus.disconnect();
       // disconnect() only ends this side, and a bus that never answered may
       // never end its own, which would keep the socket open for good.
-      (bus as unknown as { _connection: { stream: Duplex } })._connection.stream.destroy();
+      (
+        bus as unknown as { _connection: { stream: Duplex } }
+      )._connection.stream.destroy();
       throw error;
     } finally {
       clearTimeout(timer);
@@ -149,8 +157,9 @@ export class DbusConnection implements RadioBus {
     // dbus-next forwards a stream error but not a clean end, which is what a
     // restarted dbus-daemon sends. Without this the bus would only be noticed
     // gone at the next call's timeout, and a quiet scan makes none.
-    (bus as unknown as { _connection: EventEmitter })._connection.once("end", () =>
-      lost(new Error("the system bus closed the connection")),
+    (bus as unknown as { _connection: EventEmitter })._connection.once(
+      "end",
+      () => lost(new Error("the system bus closed the connection")),
     );
     return connection;
   }
@@ -167,7 +176,10 @@ export class DbusConnection implements RadioBus {
     const timeoutMs = options.timeoutMs ?? CALL_TIMEOUT_MS;
     let timer: NodeJS.Timeout | undefined;
     const deadline = new Promise<never>((_resolve, reject) => {
-      timer = setTimeout(() => reject(new CallTimeoutError(options.member, timeoutMs)), timeoutMs);
+      timer = setTimeout(
+        () => reject(new CallTimeoutError(options.member, timeoutMs)),
+        timeoutMs,
+      );
       timer.unref();
     });
     try {
@@ -228,7 +240,8 @@ export class DbusConnection implements RadioBus {
       });
       return typeof owner === "string" ? owner : null;
     } catch (error) {
-      if (errorName(error) === "org.freedesktop.DBus.Error.NameHasNoOwner") return null;
+      if (errorName(error) === "org.freedesktop.DBus.Error.NameHasNoOwner")
+        return null;
       throw error;
     }
   }
@@ -256,27 +269,44 @@ export class DbusConnection implements RadioBus {
 // Reading a variant whose shape BlueZ documents. A value of the wrong shape
 // reads as absent rather than throwing, so one malformed device property
 // cannot take the radio down.
-export function variantString(props: Properties | undefined, name: string): string | undefined {
+export function variantString(
+  props: Properties | undefined,
+  name: string,
+): string | undefined {
   const v = props?.[name]?.value as unknown;
   return typeof v === "string" ? v : undefined;
 }
 
-export function variantBoolean(props: Properties | undefined, name: string): boolean | undefined {
+export function variantBoolean(
+  props: Properties | undefined,
+  name: string,
+): boolean | undefined {
   const v = props?.[name]?.value as unknown;
   return typeof v === "boolean" ? v : undefined;
 }
 
-export function variantNumber(props: Properties | undefined, name: string): number | undefined {
+export function variantNumber(
+  props: Properties | undefined,
+  name: string,
+): number | undefined {
   const v = props?.[name]?.value as unknown;
   return typeof v === "number" ? v : undefined;
 }
 
-export function variantStrings(props: Properties | undefined, name: string): string[] | undefined {
+export function variantStrings(
+  props: Properties | undefined,
+  name: string,
+): string[] | undefined {
   const v = props?.[name]?.value as unknown;
-  return Array.isArray(v) && v.every((s) => typeof s === "string") ? v : undefined;
+  return Array.isArray(v) && v.every((s) => typeof s === "string")
+    ? v
+    : undefined;
 }
 
-export function variantBytes(props: Properties | undefined, name: string): Uint8Array | undefined {
+export function variantBytes(
+  props: Properties | undefined,
+  name: string,
+): Uint8Array | undefined {
   const v = props?.[name]?.value as unknown;
   return v instanceof Uint8Array ? v : undefined;
 }

@@ -105,12 +105,18 @@ export const Platform = {
     Release: "",
     isTesting: false,
   } as Record<string, unknown>,
-  select<T>(spec: { android?: T; native?: T; default?: T; ios?: T }): T | undefined {
+  select<T>(spec: {
+    android?: T;
+    native?: T;
+    default?: T;
+    ios?: T;
+  }): T | undefined {
     return spec.android ?? spec.native ?? spec.default;
   },
 };
 
-export type AppStateStatus = "active" | "background" | "inactive" | "unknown" | "extension";
+export type AppStateStatus =
+  "active" | "background" | "inactive" | "unknown" | "extension";
 
 export const AppState = {
   currentState: "active" as AppStateStatus,
@@ -141,7 +147,9 @@ export const NativeModules: Record<string, unknown> = new Proxy(
   {},
   {
     get: (_target, name) =>
-      typeof name === "string" ? (lookupNativeModule(name) ?? undefined) : undefined,
+      typeof name === "string"
+        ? (lookupNativeModule(name) ?? undefined)
+        : undefined,
   },
 );
 
@@ -168,7 +176,11 @@ export const Linking = {
 };
 
 export const Share = {
-  async share(_content: { message?: string; url?: string; title?: string }): Promise<never> {
+  async share(_content: {
+    message?: string;
+    url?: string;
+    title?: string;
+  }): Promise<never> {
     throw new Error("No share sheet on this node");
   },
 };

@@ -31,9 +31,12 @@ describe("DbusConnection", () => {
     vi.stubEnv("DBUS_SYSTEM_BUS_ADDRESS", `unix:path=${socketPath}`);
 
     const pipes = (): number =>
-      process.getActiveResourcesInfo().filter((name) => name === "PipeWrap").length;
+      process.getActiveResourcesInfo().filter((name) => name === "PipeWrap")
+        .length;
     const before = pipes();
-    await expect(DbusConnection.system(() => {}, 200)).rejects.toThrow(/did not answer/);
+    await expect(DbusConnection.system(() => {}, 200)).rejects.toThrow(
+      /did not answer/,
+    );
     expect(accepted).toHaveLength(1);
     const socket = accepted[0];
     if (socket === undefined) return;

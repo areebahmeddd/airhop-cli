@@ -7,7 +7,13 @@ describe("StatusLine", () => {
   it("shows a notice over the keys, on one row", () => {
     expect(
       renderToString(
-        <StatusLine choices={null} notice={null} log={null} finding={false} color={false} />,
+        <StatusLine
+          choices={null}
+          notice={null}
+          log={null}
+          finding={false}
+          color={false}
+        />,
       ),
     ).toContain("/help");
     const notice = renderToString(
@@ -39,9 +45,17 @@ describe("StatusLine", () => {
   it("shows a find's keys in place of the keys and a diagnostic, under a notice", () => {
     const draw = (notice: { text: string; tone: "error" } | null) =>
       renderToString(
-        <StatusLine choices={null} notice={notice} log="warn radio" finding={true} color={false} />,
+        <StatusLine
+          choices={null}
+          notice={notice}
+          log="warn radio"
+          finding={true}
+          color={false}
+        />,
       );
     expect(draw(null)).toMatch(/^Ctrl\+R\/↑ older/);
-    expect(draw({ text: "Not connected", tone: "error" })).toBe("Not connected");
+    expect(draw({ text: "Not connected", tone: "error" })).toBe(
+      "Not connected",
+    );
   });
 });

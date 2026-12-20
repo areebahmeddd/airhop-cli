@@ -51,7 +51,12 @@ export function createLogger(scope: string): Logger {
       if (RANK[level] > RANK[threshold]) return;
       sink(`${level} ${scope}: ${message}`);
     };
-  return { error: write("error"), warn: write("warn"), info: write("info"), debug: write("debug") };
+  return {
+    error: write("error"),
+    warn: write("warn"),
+    info: write("info"),
+    debug: write("debug"),
+  };
 }
 
 // A thrown value as one line of text, never a stack trace.

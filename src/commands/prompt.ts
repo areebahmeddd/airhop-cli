@@ -4,7 +4,10 @@
 import { createInterface } from "node:readline/promises";
 import { CommandError, ExitCode } from "./exit-codes";
 
-export async function confirm(question: string, assumeYes: boolean): Promise<boolean> {
+export async function confirm(
+  question: string,
+  assumeYes: boolean,
+): Promise<boolean> {
   if (assumeYes) return true;
   if (process.stdin.isTTY !== true || process.stderr.isTTY !== true) {
     throw new CommandError(
@@ -17,7 +20,9 @@ export async function confirm(question: string, assumeYes: boolean): Promise<boo
   // Ctrl+C at the question is a no, not a crash.
   rl.on("SIGINT", () => controller.abort());
   try {
-    const answer = await rl.question(`${question} [y/N] `, { signal: controller.signal });
+    const answer = await rl.question(`${question} [y/N] `, {
+      signal: controller.signal,
+    });
     return /^y(es)?$/i.test(answer.trim());
   } catch {
     process.stderr.write("\n");

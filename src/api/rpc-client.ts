@@ -1,6 +1,7 @@
 // A client's end of the control socket.
 
 import net from "node:net";
+import { SYSTEM_SOCKET } from "../storage/data-paths";
 import type { ApiClient } from "./api-client";
 import { LineReader, LineTooLongError } from "./line-reader";
 import {
@@ -14,7 +15,6 @@ import {
   type ResultOf,
 } from "./protocol";
 import { RpcError } from "./rpc-error";
-import { SYSTEM_SOCKET } from "../storage/data-paths";
 
 // Every socket tried, and what each said.
 export class DaemonUnreachableError extends Error {
@@ -25,7 +25,9 @@ export class DaemonUnreachableError extends Error {
 
   // A socket exists but this user may not open it.
   get permissionDenied(): boolean {
-    return this.attempts.some((attempt) => attempt.code === "EACCES" || attempt.code === "EPERM");
+    return this.attempts.some(
+      (attempt) => attempt.code === "EACCES" || attempt.code === "EPERM",
+    );
   }
 }
 
@@ -36,8 +38,12 @@ export class DaemonGoneError extends Error {
   }
 }
 
-function describeAttempts(attempts: { socketPath: string; code: string }[]): string {
-  const denied = attempts.find((a) => a.code === "EACCES" || a.code === "EPERM");
+function describeAttempts(
+  attempts: { socketPath: string; code: string }[],
+): string {
+  const denied = attempts.find(
+    (a) => a.code === "EACCES" || a.code === "EPERM",
+  );
   if (denied !== undefined && denied.socketPath === SYSTEM_SOCKET) {
     return `Permission denied opening ${denied.socketPath}. The system service shares it with the airhop group: sudo usermod -aG airhop $USER, then log in again.`;
   }
@@ -55,7 +61,11 @@ export const RECONNECT_DELAY_MS = 2_000;
 // else, or a daemon wedged, and either way waiting longer helps nobody.
 const HELLO_TIMEOUT_MS = 10_000;
 
-function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout: () => Error): Promise<T> {
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  onTimeout: () => Error,
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(onTimeout()), ms);
     promise.then(
@@ -122,7 +132,10 @@ export class RpcClient implements ApiClient {
       try {
         socket = await connectOnce(socketPath);
       } catch (error) {
-        attempts.push({ socketPath, code: (error as NodeJS.ErrnoException).code ?? "EIO" });
+        attempts.push({
+          socketPath,
+          code: (error as NodeJS.ErrnoException).code ?? "EIO",
+        });
         continue;
       }
       const client = new RpcClient(socket, socketPath);
@@ -131,7 +144,9 @@ export class RpcClient implements ApiClient {
         HELLO_TIMEOUT_MS,
         () => {
           client.close();
-          return new Error(`${socketPath} accepted the connection but did not answer`);
+          return new Error(
+            `${socketPath} accepted the connection but did not answer`,
+          );
         },
       );
       if (hello.apiVersion !== API_VERSION) {
@@ -145,12 +160,20 @@ export class RpcClient implements ApiClient {
     throw new DaemonUnreachableError(attempts);
   }
 
-  call<M extends MethodName>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>> {
+  call<M extends MethodName>(
+    method: M,
+    params: ParamsOf<M>,
+  ): Promise<ResultOf<M>> {
     if (this.closed) return Promise.reject(new DaemonGoneError());
     const id = this.nextID++;
     return new Promise<ResultOf<M>>((resolve, reject) => {
-      this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject });
-      this.socket.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
+      this.pending.set(id, {
+        resolve: resolve as (value: unknown) => void,
+        reject,
+      });
+      this.socket.write(
+        `${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`,
+      );
     });
   }
 
@@ -173,7 +196,8 @@ export class RpcClient implements ApiClient {
   private handleClose(): void {
     if (this.closed) return;
     this.closed = true;
-    for (const pending of this.pending.values()) pending.reject(new DaemonGoneError());
+    for (const pending of this.pending.values())
+      pending.reject(new DaemonGoneError());
     this.pending.clear();
     for (const close of this.closeHandlers) close();
   }
@@ -197,7 +221,8 @@ export class RpcClient implements ApiClient {
       return;
     }
     if (message.method === EVENT_METHOD) {
-      for (const handler of this.eventHandlers) handler(message.params as NodeEvent);
+      for (const handler of this.eventHandlers)
+        handler(message.params as NodeEvent);
       return;
     }
     if (typeof message.id !== "number") return;
@@ -207,7 +232,8 @@ export class RpcClient implements ApiClient {
     if (message.error !== undefined) {
       pending.reject(
         new RpcError(
-          (message.error.code as ErrorCodeValue | undefined) ?? ErrorCode.Internal,
+          (message.error.code as ErrorCodeValue | undefined) ??
+            ErrorCode.Internal,
           message.error.message,
           message.error.data,
         ),

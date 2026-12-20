@@ -19,8 +19,6 @@ jobs:
     name: Checks and Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,12 +53,10 @@ jobs:
       - name: Test with coverage
         run: npm run coverage
 
-      # Skipped where the Codecov token is not set, such as a fork.
       - name: Upload coverage
-        if: env.CODECOV_TOKEN != ''
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          token: ${{ env.CODECOV_TOKEN }}
+          token: ${{ secrets.CODECOV_TOKEN }}
           files: ./coverage/lcov.info
           fail_ci_if_error: true
 

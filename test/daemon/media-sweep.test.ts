@@ -3,12 +3,12 @@
 // that expired while the node was down. Its own file, since Airhop's stores
 // bind to the first data directory a process opens.
 
-import path from "node:path";
 import type * as MediaRetentionModule from "@services/media-retention";
 import type * as MessageRetentionModule from "@services/message-retention";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { startNode } from "../../src/daemon/node-host";
 import type * as DownloadsModule from "../../src/daemon/downloads";
+import { startNode } from "../../src/daemon/node-host";
 import type * as DbusConnectionModule from "../../src/radio/dbus-connection";
 import { tempDir } from "../temp-dir";
 
@@ -16,13 +16,19 @@ vi.mock("../../src/radio/dbus-connection", async (importOriginal) => {
   const actual = await importOriginal<typeof DbusConnectionModule>();
   return {
     ...actual,
-    DbusConnection: { system: () => Promise.reject(new Error("no system bus in tests")) },
+    DbusConnection: {
+      system: () => Promise.reject(new Error("no system bus in tests")),
+    },
   };
 });
 
 vi.mock("@services/media-retention", async (importOriginal) => {
   const actual = await importOriginal<typeof MediaRetentionModule>();
-  return { ...actual, sweepMediaIfDue: vi.fn(() => true), sweepMediaNow: vi.fn() };
+  return {
+    ...actual,
+    sweepMediaIfDue: vi.fn(() => true),
+    sweepMediaNow: vi.fn(),
+  };
 });
 
 const started: string[] = [];
@@ -42,7 +48,9 @@ vi.mock("@services/message-retention", async (importOriginal) => {
   const actual = await importOriginal<typeof MessageRetentionModule>();
   return {
     ...actual,
-    startMessageRetention: (...args: Parameters<typeof actual.startMessageRetention>) => {
+    startMessageRetention: (
+      ...args: Parameters<typeof actual.startMessageRetention>
+    ) => {
       started.push("first sweep of disappearing messages");
       actual.startMessageRetention(...args);
     },
@@ -59,8 +67,11 @@ describe("a running node", () => {
     });
     try {
       // Loaded once the node configured storage, as Airhop's modules must be.
-      const { SWEEP_INTERVAL_MS, sweepMediaNow } = await import("@services/media-retention");
-      const sweep = setIntervalSpy.mock.calls.find((call) => call[1] === SWEEP_INTERVAL_MS);
+      const { SWEEP_INTERVAL_MS, sweepMediaNow } =
+        await import("@services/media-retention");
+      const sweep = setIntervalSpy.mock.calls.find(
+        (call) => call[1] === SWEEP_INTERVAL_MS,
+      );
       expect(sweep).toBeDefined();
       expect(sweepMediaNow).not.toHaveBeenCalled();
       (sweep?.[0] as () => void)();

@@ -100,7 +100,10 @@ export class KeyValuePartition {
     const v = this.entries.get(key);
     if (v?.[0] !== "x") return undefined;
     const bytes = Buffer.from(v[1], "base64");
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    return bytes.buffer.slice(
+      bytes.byteOffset,
+      bytes.byteOffset + bytes.byteLength,
+    );
   }
 
   contains(key: string): boolean {
@@ -245,12 +248,18 @@ function isPartitionFile(value: unknown): value is PartitionFile {
 // Partition ids are Airhop's own constants, but one written into a path is
 // held to a safe alphabet all the same.
 function fileNameFor(id: string): string {
-  return id.replace(/[^A-Za-z0-9._-]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
+  return id.replace(
+    /[^A-Za-z0-9._-]/g,
+    (c) => `%${c.charCodeAt(0).toString(16)}`,
+  );
 }
 
 const partitions = new Map<string, KeyValuePartition>();
 
-export function openPartition(id: string, encrypted = false): KeyValuePartition {
+export function openPartition(
+  id: string,
+  encrypted = false,
+): KeyValuePartition {
   let partition = partitions.get(id);
   if (partition === undefined) {
     partition = new KeyValuePartition(id, storagePaths().kvDir, encrypted);
@@ -274,7 +283,8 @@ export function deletePartition(id: string): boolean {
 
 export function partitionExists(id: string): boolean {
   return (
-    partitions.has(id) || existsSync(path.join(storagePaths().kvDir, `${fileNameFor(id)}.json`))
+    partitions.has(id) ||
+    existsSync(path.join(storagePaths().kvDir, `${fileNameFor(id)}.json`))
   );
 }
 

@@ -16,9 +16,9 @@ import { dataPathsFor, type DataPaths } from "../storage/data-paths";
 import { forgetKeychainCache } from "../storage/keychain-file";
 import { destroyAllPartitions, flushAllPartitions } from "../storage/kv-store";
 import { configureStorage } from "../storage/storage-root";
+import type * as MeshRuntimeModule from "./mesh-runtime";
 import { acquireProcessLock } from "./process-lock";
 import { installRelaySocket } from "./relay-socket";
-import type * as MeshRuntimeModule from "./mesh-runtime";
 import type { Socks5Endpoint } from "./socks5-address";
 
 const log = createLogger("node");
@@ -50,7 +50,9 @@ export interface RunningNode {
 function captureConsole(): void {
   const consoleLog = createLogger("console");
   const line = (args: unknown[]): string =>
-    args.map((arg) => (arg instanceof Error ? arg.message : String(arg))).join(" ");
+    args
+      .map((arg) => (arg instanceof Error ? arg.message : String(arg)))
+      .join(" ");
   console.log = (...args: unknown[]) => consoleLog.debug(line(args));
   console.info = (...args: unknown[]) => consoleLog.debug(line(args));
   console.debug = (...args: unknown[]) => consoleLog.debug(line(args));
@@ -129,13 +131,17 @@ function eraseDataDir(paths: DataPaths): void {
   // partway leaves it for the next start to finish the job. An entry that will
   // not go is logged and passed, so one stuck folder does not keep the rest,
   // the key file included.
-  const entries = existsSync(dataDir) ? readdirSync(dataDir).map((e) => path.join(dataDir, e)) : [];
+  const entries = existsSync(dataDir)
+    ? readdirSync(dataDir).map((e) => path.join(dataDir, e))
+    : [];
   for (const entry of [...entries.filter((e) => e !== kvDir), kvDir]) {
     if (entry === kvDir) destroyAllPartitions();
     try {
       rmSync(entry, { recursive: true, force: true });
     } catch (error) {
-      log.error(`the wipe could not erase part of the data directory (${errorCode(error)})`);
+      log.error(
+        `the wipe could not erase part of the data directory (${errorCode(error)})`,
+      );
     }
   }
   if (!existsSync(dataDir)) return;
@@ -172,7 +178,9 @@ export async function startNode(options: NodeOptions): Promise<RunningNode> {
     if (runtime.isPanicWipePending()) {
       log.warn("finishing a wipe the last run did not complete");
       await disposeRadio(radio);
-      throw new WipeFinishedError((await wipeAndErase(runtime, paths)).keysDestroyed);
+      throw new WipeFinishedError(
+        (await wipeAndErase(runtime, paths)).keysDestroyed,
+      );
     }
     started = await runtime.startMesh();
   } catch (error) {
@@ -215,7 +223,11 @@ export async function startNode(options: NodeOptions): Promise<RunningNode> {
           const disposing = disposeRadio(radio);
           const result = await wipeAndErase(runtime, paths);
           await disposing;
-          log.info(result.keysDestroyed ? "wiped" : "wiped, but the key file would not delete");
+          log.info(
+            result.keysDestroyed
+              ? "wiped"
+              : "wiped, but the key file would not delete",
+          );
           return result;
         } finally {
           lock.release();
@@ -229,7 +241,9 @@ export async function startNode(options: NodeOptions): Promise<RunningNode> {
 // The wipe with no node running: Airhop's panic wipe over the stores and
 // keychain as they lie on disk, without starting the mesh or the radio, then
 // the data directory.
-export async function wipeOffline(options: NodeOptions): Promise<{ keysDestroyed: boolean }> {
+export async function wipeOffline(
+  options: NodeOptions,
+): Promise<{ keysDestroyed: boolean }> {
   const { paths, lock, radio } = prepare(options);
   try {
     await disposeRadio(radio);
@@ -239,7 +253,9 @@ export async function wipeOffline(options: NodeOptions): Promise<{ keysDestroyed
     } catch (error) {
       // A store file that will not load (a card corrupted by a power cut)
       // keeps the node from starting; it must not keep the wipe from running.
-      log.error(`Airhop's stores would not load (${describeError(error)}); erasing without them`);
+      log.error(
+        `Airhop's stores would not load (${describeError(error)}); erasing without them`,
+      );
       eraseDataDir(paths);
       return { keysDestroyed: !existsSync(paths.keychainFile) };
     }

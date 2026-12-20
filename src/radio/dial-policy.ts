@@ -1,10 +1,10 @@
 // Which advertising devices the central role may dial, and when.
 //
 // Each failure costs one of a handful of connection slots. A device that keeps
-// failing to connect is retried every five seconds three times, then every two
-// minutes; one that drops with an error five times in five minutes is refused
-// for fifteen, as Airhop's Android radio refuses it. BluezBleModule adds the
-// third guard: one dial per advertised peer ID, across rotated addresses.
+// failing to connect is retried every 5 s up to 3 times, then every 2 minutes.
+// One that drops with an error 5 times in 5 minutes is refused for 15, as
+// Airhop's Android radio refuses it. BluezBleModule adds the third guard: one
+// dial per advertised peer ID, across rotated addresses.
 
 const QUICK_RETRIES = 3;
 const QUICK_RETRY_MS = 5_000;
@@ -40,7 +40,8 @@ export class DialPolicy {
     const now = this.now();
     record.failures += 1;
     record.lastFailureAtMs = now;
-    record.nextDialAtMs = now + (record.failures <= QUICK_RETRIES ? QUICK_RETRY_MS : SLOW_RETRY_MS);
+    record.nextDialAtMs =
+      now + (record.failures <= QUICK_RETRIES ? QUICK_RETRY_MS : SLOW_RETRY_MS);
   }
 
   // A link that carried traffic: whatever went wrong before is forgiven.
@@ -83,7 +84,13 @@ export class DialPolicy {
   private record(address: string): AddressRecord {
     let record = this.records.get(address);
     if (record === undefined) {
-      record = { failures: 0, lastFailureAtMs: 0, nextDialAtMs: 0, errors: [], blockedUntilMs: 0 };
+      record = {
+        failures: 0,
+        lastFailureAtMs: 0,
+        nextDialAtMs: 0,
+        errors: [],
+        blockedUntilMs: 0,
+      };
       this.records.set(address, record);
     }
     return record;

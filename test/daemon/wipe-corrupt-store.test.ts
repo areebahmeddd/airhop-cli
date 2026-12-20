@@ -13,7 +13,9 @@ vi.mock("../../src/radio/dbus-connection", async (importOriginal) => {
   const actual = await importOriginal<typeof DbusConnectionModule>();
   return {
     ...actual,
-    DbusConnection: { system: () => Promise.reject(new Error("no system bus in tests")) },
+    DbusConnection: {
+      system: () => Promise.reject(new Error("no system bus in tests")),
+    },
   };
 });
 
@@ -22,7 +24,10 @@ describe("a wipe over a corrupted store", () => {
     const dataDir = path.join(tempDir(), "data");
     mkdirSync(path.join(dataDir, "kv"), { recursive: true, mode: 0o700 });
     mkdirSync(path.join(dataDir, "downloads"), { mode: 0o700 });
-    writeFileSync(path.join(dataDir, "kv", "chat-store.json"), "{ cut short by a power");
+    writeFileSync(
+      path.join(dataDir, "kv", "chat-store.json"),
+      "{ cut short by a power",
+    );
     writeFileSync(path.join(dataDir, "keychain.json"), "{}", { mode: 0o600 });
     writeFileSync(path.join(dataDir, "downloads", "photo.jpg"), "received");
     const result = await wipeOffline({ dataDir, adapter: null, socks5: null });

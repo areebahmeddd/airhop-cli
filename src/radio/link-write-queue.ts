@@ -22,7 +22,8 @@ interface Entry {
   failures: number;
 }
 
-export type Offer = { kind: "queued"; waiting: number } | { kind: "full" } | { kind: "closed" };
+export type Offer =
+  { kind: "queued"; waiting: number } | { kind: "full" } | { kind: "closed" };
 
 export class LinkWriteQueue {
   private readonly pending: Entry[] = [];
@@ -39,7 +40,10 @@ export class LinkWriteQueue {
   offer(data: Uint8Array, ttlMs: number): Offer {
     if (this.closed) return { kind: "closed" };
     this.dropExpired();
-    if (this.pending.length >= MAX_ENTRIES || this.pendingBytes + data.length > MAX_BYTES) {
+    if (
+      this.pending.length >= MAX_ENTRIES ||
+      this.pendingBytes + data.length > MAX_BYTES
+    ) {
       return { kind: "full" };
     }
     this.pending.push({ data, enqueuedAtMs: this.now(), ttlMs, failures: 0 });
@@ -50,7 +54,9 @@ export class LinkWriteQueue {
 
   // Writes not yet handed to the radio, the one in flight excluded.
   waiting(): number {
-    return this.pending.length - (this.sending && this.pending.length > 0 ? 1 : 0);
+    return (
+      this.pending.length - (this.sending && this.pending.length > 0 ? 1 : 0)
+    );
   }
 
   close(): void {

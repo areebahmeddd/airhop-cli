@@ -4,7 +4,10 @@ import { threadRows } from "../../src/tui/thread-rows";
 import { maxScroll, revealRow, ThreadView } from "../../src/tui/thread-view";
 import { lines, msg } from "../fixtures";
 
-const draw = (scrolledBack: number, messages = [msg("one"), msg("two"), msg("three")]) => {
+const draw = (
+  scrolledBack: number,
+  messages = [msg("one"), msg("two"), msg("three")],
+) => {
   const thread = threadRows(messages, 40);
   return lines(
     renderToString(

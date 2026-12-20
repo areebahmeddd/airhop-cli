@@ -15,6 +15,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  fstatSync,
   mkdirSync,
   openSync,
   readdirSync,
@@ -26,13 +27,15 @@ import {
   statSync,
   writeFileSync,
   writeSync,
-  fstatSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { storagePaths } from "../src/storage/storage-root";
 
-export type FileCreateOptions = { intermediates?: boolean; overwrite?: boolean };
+export type FileCreateOptions = {
+  intermediates?: boolean;
+  overwrite?: boolean;
+};
 export type DirectoryCreateOptions = {
   intermediates?: boolean;
   overwrite?: boolean;
@@ -86,7 +89,8 @@ function toPath(part: UriPart): string {
 }
 
 function joinParts(parts: UriPart[]): string {
-  if (parts.length === 0) throw new Error("A file system path needs at least one part");
+  if (parts.length === 0)
+    throw new Error("A file system path needs at least one part");
   const [first, ...rest] = parts;
   return path.resolve(toPath(first), ...rest.map(toPath));
 }
@@ -176,7 +180,13 @@ export class FileHandle {
 
   writeBytesSync(bytes: Uint8Array): void {
     if (this.fd === null) throw fsError("ERR_CLOSED", "File handle is closed");
-    const written = writeSync(this.fd, bytes, 0, bytes.length, this.offset ?? 0);
+    const written = writeSync(
+      this.fd,
+      bytes,
+      0,
+      bytes.length,
+      this.offset ?? 0,
+    );
     this.offset = (this.offset ?? 0) + written;
   }
 
@@ -285,7 +295,10 @@ export class File {
   bytesSync(): Uint8Array<ArrayBuffer> {
     const buffer = readFileSync(this.path);
     return new Uint8Array(
-      buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
+      buffer.buffer.slice(
+        buffer.byteOffset,
+        buffer.byteOffset + buffer.byteLength,
+      ),
     );
   }
 
@@ -297,14 +310,22 @@ export class File {
     return this.bytesSync().buffer;
   }
 
-  writeSync(content: string | Uint8Array | ArrayBuffer, options: FileWriteOptions = {}): void {
+  writeSync(
+    content: string | Uint8Array | ArrayBuffer,
+    options: FileWriteOptions = {},
+  ): void {
     let data: Uint8Array;
     if (typeof content === "string") {
-      data = Buffer.from(content, options.encoding === "base64" ? "base64" : "utf8");
+      data = Buffer.from(
+        content,
+        options.encoding === "base64" ? "base64" : "utf8",
+      );
     } else {
       data = content instanceof Uint8Array ? content : new Uint8Array(content);
     }
-    writeFileSync(this.path, data, { flag: options.append === true ? "a" : "w" });
+    writeFileSync(this.path, data, {
+      flag: options.append === true ? "a" : "w",
+    });
   }
 
   async write(
@@ -326,7 +347,10 @@ export class File {
     };
   }
 
-  copySync(destination: File | Directory, options: RelocationOptions = {}): void {
+  copySync(
+    destination: File | Directory,
+    options: RelocationOptions = {},
+  ): void {
     const target = destinationFor(this.path, destination);
     if (existsSync(target) && options.overwrite !== true) {
       throw fsError("EEXIST", `${target} already exists`);
@@ -334,11 +358,17 @@ export class File {
     copyFileSync(this.path, target);
   }
 
-  async copy(destination: File | Directory, options?: RelocationOptions): Promise<void> {
+  async copy(
+    destination: File | Directory,
+    options?: RelocationOptions,
+  ): Promise<void> {
     this.copySync(destination, options);
   }
 
-  moveSync(destination: File | Directory, options: RelocationOptions = {}): void {
+  moveSync(
+    destination: File | Directory,
+    options: RelocationOptions = {},
+  ): void {
     const target = destinationFor(this.path, destination);
     if (existsSync(target) && options.overwrite !== true) {
       throw fsError("EEXIST", `${target} already exists`);
@@ -354,7 +384,10 @@ export class File {
     this.path = target;
   }
 
-  async move(destination: File | Directory, options?: RelocationOptions): Promise<void> {
+  async move(
+    destination: File | Directory,
+    options?: RelocationOptions,
+  ): Promise<void> {
     this.moveSync(destination, options);
   }
 
@@ -427,7 +460,9 @@ export class Directory {
 
   list(): (Directory | File)[] {
     return readdirSync(this.path, { withFileTypes: true }).map((entry) =>
-      entry.isDirectory() ? new Directory(this.path, entry.name) : new File(this.path, entry.name),
+      entry.isDirectory()
+        ? new Directory(this.path, entry.name)
+        : new File(this.path, entry.name),
     );
   }
 
@@ -463,7 +498,10 @@ export class Directory {
     return dir;
   }
 
-  copySync(destination: File | Directory, options: RelocationOptions = {}): void {
+  copySync(
+    destination: File | Directory,
+    options: RelocationOptions = {},
+  ): void {
     const target = destinationFor(this.path, destination);
     cpSync(this.path, target, {
       recursive: true,
@@ -472,11 +510,17 @@ export class Directory {
     });
   }
 
-  async copy(destination: File | Directory, options?: RelocationOptions): Promise<void> {
+  async copy(
+    destination: File | Directory,
+    options?: RelocationOptions,
+  ): Promise<void> {
     this.copySync(destination, options);
   }
 
-  moveSync(destination: File | Directory, options: RelocationOptions = {}): void {
+  moveSync(
+    destination: File | Directory,
+    options: RelocationOptions = {},
+  ): void {
     const target = destinationFor(this.path, destination);
     if (existsSync(target) && options.overwrite !== true) {
       throw fsError("EEXIST", `${target} already exists`);
@@ -485,7 +529,10 @@ export class Directory {
     this.path = target;
   }
 
-  async move(destination: File | Directory, options?: RelocationOptions): Promise<void> {
+  async move(
+    destination: File | Directory,
+    options?: RelocationOptions,
+  ): Promise<void> {
     this.moveSync(destination, options);
   }
 

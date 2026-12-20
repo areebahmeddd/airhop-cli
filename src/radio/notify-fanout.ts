@@ -47,7 +47,8 @@ export class NotifyFanout {
 
   private prune(now: number): void {
     for (const [key, entry] of this.sent) {
-      if (now - entry.atMs <= REPEAT_WINDOW_MS && this.sent.size <= MAX_TRACKED) break;
+      if (now - entry.atMs <= REPEAT_WINDOW_MS && this.sent.size <= MAX_TRACKED)
+        break;
       this.sent.delete(key);
     }
   }

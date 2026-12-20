@@ -2,7 +2,12 @@
 // color only on a terminal that has not opted out.
 
 import { styleText } from "node:util";
-import type { AttachmentView, ChatView, MessageView, StatusView } from "../api/protocol";
+import type {
+  AttachmentView,
+  ChatView,
+  MessageView,
+  StatusView,
+} from "../api/protocol";
 
 // One meaning per color, in every command and on the chat screen: green is
 // end-to-end encrypted and blue a verified contact, as in the app, yellow is
@@ -41,24 +46,35 @@ export function kindWord(chat: ChatView): string {
 
 // Each reason the radio is down, then what to do: a command after a colon,
 // advice after a semicolon.
-export const RADIO_FIX: Record<NonNullable<StatusView["bluetooth"]["problem"]>, string> = {
+export const RADIO_FIX: Record<
+  NonNullable<StatusView["bluetooth"]["problem"]>,
+  string
+> = {
   "no-bus": "The system D-Bus is not reachable: sudo systemctl start dbus",
   "no-bluez": "BlueZ is not running: sudo systemctl enable --now bluetooth",
-  "access-denied": "BlueZ refused this user: sudo usermod -aG bluetooth $USER, then log in again",
-  "no-adapter": "No Bluetooth adapter found; bluetoothctl list shows them, --adapter picks one",
+  "access-denied":
+    "BlueZ refused this user: sudo usermod -aG bluetooth $USER, then log in again",
+  "no-adapter":
+    "No Bluetooth adapter found; bluetoothctl list shows them, --adapter picks one",
   off: "The adapter is off or blocked: rfkill unblock bluetooth",
 };
 
 // Color is off for NO_COLOR (no-color.org), --no-color, or a stdout that is
 // not a terminal.
-export function colorWanted(flag: boolean, env: NodeJS.ProcessEnv = process.env): boolean {
+export function colorWanted(
+  flag: boolean,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
   if (!flag) return false;
   if (env.NO_COLOR !== undefined && env.NO_COLOR !== "") return false;
   if (env.TERM === "dumb") return false;
   return process.stdout.isTTY === true;
 }
 
-export function createOutput(options: { json: boolean; color: boolean }): Output {
+export function createOutput(options: {
+  json: boolean;
+  color: boolean;
+}): Output {
   return {
     json: options.json,
     color: options.color,
@@ -72,7 +88,9 @@ export function createOutput(options: { json: boolean; color: boolean }): Output
       process.stderr.write(`${text}\n`);
     },
     style(style, text) {
-      return options.color ? styleText(style, text, { validateStream: false }) : text;
+      return options.color
+        ? styleText(style, text, { validateStream: false })
+        : text;
     },
   };
 }
@@ -129,10 +147,12 @@ export function messageBody(message: MessageView): string {
   }
   if (message.location !== null) {
     const { lat, lng, accuracyM } = message.location;
-    const accuracy = accuracyM === null ? "" : ` (within ${String(Math.round(accuracyM))} m)`;
+    const accuracy =
+      accuracyM === null ? "" : ` (within ${String(Math.round(accuracyM))} m)`;
     parts.push(`[location] ${lat.toFixed(5)}, ${lng.toFixed(5)}${accuracy}`);
   }
-  if (message.live === "video") parts.push("[live video] streaming; not shown on this node");
+  if (message.live === "video")
+    parts.push("[live video] streaming; not shown on this node");
   if (message.text.length > 0) parts.push(message.text);
   return parts.join(" ");
 }
@@ -162,7 +182,11 @@ export function sanitize(text: string): string {
   return sanitizeText(text).replace(/[\t\n]/g, " ");
 }
 
-export function messageLine(output: Output, message: MessageView, now = Date.now()): string {
+export function messageLine(
+  output: Output,
+  message: MessageView,
+  now = Date.now(),
+): string {
   const when = formatTime(message.timestampMs, now);
   const time = output.style("dim", when);
   // Later lines of a message start under its first, past the time.
@@ -175,6 +199,8 @@ export function messageLine(output: Output, message: MessageView, now = Date.now
   const name = output.style("bold", who);
   const status = statusWord(message);
   const tail =
-    status === null ? "" : ` ${output.style(status === "failed" ? "red" : "dim", `(${status})`)}`;
+    status === null
+      ? ""
+      : ` ${output.style(status === "failed" ? "red" : "dim", `(${status})`)}`;
   return `${time}  ${name}: ${body}${tail}`;
 }

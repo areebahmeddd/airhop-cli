@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { lookupNativeModule, registerNativeModule } from "../../shims/native-registry";
+import {
+  lookupNativeModule,
+  registerNativeModule,
+} from "../../shims/native-registry";
 import {
   DeviceEventEmitter,
   NativeEventEmitter,
@@ -16,7 +19,9 @@ describe("react-native", () => {
 
   it("delivers device events and removes a subscription", () => {
     const got: unknown[] = [];
-    const sub = DeviceEventEmitter.addListener("e", (body: never) => got.push(body));
+    const sub = DeviceEventEmitter.addListener("e", (body: never) =>
+      got.push(body),
+    );
     DeviceEventEmitter.emit("e", 1);
     sub.remove();
     DeviceEventEmitter.emit("e", 2);
@@ -38,7 +43,9 @@ describe("react-native", () => {
 
   it("resolves a native module only once it is registered", () => {
     expect(TurboModuleRegistry.get("AirhopTest")).toBeNull();
-    expect(() => TurboModuleRegistry.getEnforcing("AirhopTest")).toThrow(/not registered/);
+    expect(() => TurboModuleRegistry.getEnforcing("AirhopTest")).toThrow(
+      /not registered/,
+    );
     const module = { ping: () => "pong" };
     registerNativeModule("AirhopTest", module);
     expect(lookupNativeModule("AirhopTest")).toBe(module);

@@ -13,11 +13,11 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
   writeFileSync,
-  readdirSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -32,7 +32,9 @@ if (process.platform !== "linux" || debArch === undefined) {
   process.exit(1);
 }
 
-const pkg = JSON.parse(readFileSync(path.join(cliRoot, "package.json"), "utf8"));
+const pkg = JSON.parse(
+  readFileSync(path.join(cliRoot, "package.json"), "utf8"),
+);
 const dist = path.join(cliRoot, "dist");
 const executable = path.join(dist, `airhop-linux-${process.arch}`);
 const notices = path.join(dist, "THIRD-PARTY-NOTICES.txt");
@@ -58,8 +60,12 @@ function place(source, target, mode) {
 
 function installedKiB(dir) {
   let bytes = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true, recursive: true })) {
-    if (entry.isFile()) bytes += statSync(path.join(entry.parentPath, entry.name)).size;
+  for (const entry of readdirSync(dir, {
+    withFileTypes: true,
+    recursive: true,
+  })) {
+    if (entry.isFile())
+      bytes += statSync(path.join(entry.parentPath, entry.name)).size;
   }
   return Math.ceil(bytes / 1024);
 }
@@ -70,11 +76,27 @@ const output = path.join(dist, `airhop-cli_${pkg.version}_${debArch}.deb`);
 let built;
 try {
   place(executable, "usr/bin/airhop", 0o755);
-  place(path.join(packaging, "airhop.service"), "usr/lib/systemd/system/airhop.service", 0o644);
-  place(path.join(packaging, "airhop.sysusers"), "usr/lib/sysusers.d/airhop.conf", 0o644);
-  place(path.join(cliRoot, "LICENSE"), "usr/share/doc/airhop-cli/copyright", 0o644);
+  place(
+    path.join(packaging, "airhop.service"),
+    "usr/lib/systemd/system/airhop.service",
+    0o644,
+  );
+  place(
+    path.join(packaging, "airhop.sysusers"),
+    "usr/lib/sysusers.d/airhop.conf",
+    0o644,
+  );
+  place(
+    path.join(cliRoot, "LICENSE"),
+    "usr/share/doc/airhop-cli/copyright",
+    0o644,
+  );
   place(notices, "usr/share/doc/airhop-cli/THIRD-PARTY-NOTICES.txt", 0o644);
-  place(path.join(cliRoot, "README.md"), "usr/share/doc/airhop-cli/README.md", 0o644);
+  place(
+    path.join(cliRoot, "README.md"),
+    "usr/share/doc/airhop-cli/README.md",
+    0o644,
+  );
 
   // Measured before DEBIAN/ exists: Installed-Size counts what lands on disk.
   const installedSize = installedKiB(root);
@@ -102,9 +124,13 @@ try {
   ].join("\n");
   writeFileSync(path.join(root, "DEBIAN", "control"), control, { mode: 0o644 });
 
-  built = spawnSync("dpkg-deb", ["--root-owner-group", "-Zxz", "--build", root, output], {
-    stdio: ["ignore", "ignore", "inherit"],
-  });
+  built = spawnSync(
+    "dpkg-deb",
+    ["--root-owner-group", "-Zxz", "--build", root, output],
+    {
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

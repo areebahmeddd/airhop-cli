@@ -12,7 +12,8 @@ import {
 import { chat, msg } from "../fixtures";
 
 // A message carrying no text, so its body is only what it carries.
-const carrying = (patch: Partial<MessageView>): MessageView => msg("m1", { text: "", ...patch });
+const carrying = (patch: Partial<MessageView>): MessageView =>
+  msg("m1", { text: "", ...patch });
 
 describe("output", () => {
   it("strips what would move a terminal's cursor or reverse a line", () => {
@@ -30,8 +31,12 @@ describe("output", () => {
 
   it("shows a time of day for today and a date otherwise", () => {
     const now = new Date(2026, 11, 12, 15, 0).getTime();
-    expect(formatTime(new Date(2026, 11, 12, 9, 5).getTime(), now)).toBe("09:05");
-    expect(formatTime(new Date(2026, 10, 1, 9, 5).getTime(), now)).toBe("2026-11-01 09:05");
+    expect(formatTime(new Date(2026, 11, 12, 9, 5).getTime(), now)).toBe(
+      "09:05",
+    );
+    expect(formatTime(new Date(2026, 10, 1, 9, 5).getTime(), now)).toBe(
+      "2026-11-01 09:05",
+    );
   });
 
   it("says what a message carries: a saved file, a location, a live stream", () => {
@@ -47,10 +52,14 @@ describe("output", () => {
           },
         }),
       ),
-    ).toBe("[file] notes.pdf (2.0 KiB), saved to /var/lib/airhop/downloads/notes.pdf");
-    expect(messageBody(carrying({ location: { lat: 1.5, lng: -2.25, accuracyM: 12 } }))).toBe(
-      "[location] 1.50000, -2.25000 (within 12 m)",
+    ).toBe(
+      "[file] notes.pdf (2.0 KiB), saved to /var/lib/airhop/downloads/notes.pdf",
     );
+    expect(
+      messageBody(
+        carrying({ location: { lat: 1.5, lng: -2.25, accuracyM: 12 } }),
+      ),
+    ).toBe("[location] 1.50000, -2.25000 (within 12 m)");
     expect(messageBody(carrying({ live: "video" }))).toBe(
       "[live video] streaming; not shown on this node",
     );
@@ -72,10 +81,12 @@ describe("output", () => {
 
 describe("kindWord", () => {
   it("calls a chat what the app does, a cell joined by geohash teleported", () => {
-    expect(kindWord(chat("dm:0011223344556677", { kind: "dm" }))).toBe("direct");
-    expect(kindWord(chat("#city", { kind: "location" }))).toBe("location");
-    expect(kindWord(chat("geohash:u4pruy", { kind: "location", teleported: true }))).toBe(
-      "teleported",
+    expect(kindWord(chat("dm:0011223344556677", { kind: "dm" }))).toBe(
+      "direct",
     );
+    expect(kindWord(chat("#city", { kind: "location" }))).toBe("location");
+    expect(
+      kindWord(chat("geohash:u4pruy", { kind: "location", teleported: true })),
+    ).toBe("teleported");
   });
 });

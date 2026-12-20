@@ -20,8 +20,13 @@ export interface Configuration {
   compareBeforeSet?: boolean;
 }
 
-export function createMMKV(configuration: Configuration = { id: "mmkv.default" }): MMKV {
-  return openPartition(configuration.id, configuration.encryptionKey !== undefined);
+export function createMMKV(
+  configuration: Configuration = { id: "mmkv.default" },
+): MMKV {
+  return openPartition(
+    configuration.id,
+    configuration.encryptionKey !== undefined,
+  );
 }
 
 export function deleteMMKV(id: string): boolean {

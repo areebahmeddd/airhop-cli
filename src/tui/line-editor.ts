@@ -61,7 +61,10 @@ export function editLine(
 ): EditorState {
   const chars = graphemes(state.text);
   const cursor = Math.min(state.cursor, chars.length);
-  const join = (next: string[], at: number): EditorState => ({ text: next.join(""), cursor: at });
+  const join = (next: string[], at: number): EditorState => ({
+    text: next.join(""),
+    cursor: at,
+  });
   switch (key.kind) {
     case "insert": {
       const added = graphemes(cleanInsert(key.text));
@@ -85,15 +88,23 @@ export function editLine(
       if (low === 0) return state;
       // An accent or a joiner can merge with the grapheme before it, so the
       // cursor is counted on the line as it now reads.
-      const before = [...chars.slice(0, cursor), ...added.slice(0, low)].join("");
+      const before = [...chars.slice(0, cursor), ...added.slice(0, low)].join(
+        "",
+      );
       return { text: build(low).join(""), cursor: graphemes(before).length };
     }
     case "backspace":
       if (cursor === 0) return state;
-      return join([...chars.slice(0, cursor - 1), ...chars.slice(cursor)], cursor - 1);
+      return join(
+        [...chars.slice(0, cursor - 1), ...chars.slice(cursor)],
+        cursor - 1,
+      );
     case "delete":
       if (cursor >= chars.length) return state;
-      return join([...chars.slice(0, cursor), ...chars.slice(cursor + 1)], cursor);
+      return join(
+        [...chars.slice(0, cursor), ...chars.slice(cursor + 1)],
+        cursor,
+      );
     case "left":
       return { text: state.text, cursor: Math.max(0, cursor - 1) };
     case "right":
@@ -119,5 +130,7 @@ export function editLine(
 
 // What the app's composer counts against a chat's limit.
 export function measure(text: string, unit: "bytes" | "characters"): number {
-  return unit === "bytes" ? Buffer.byteLength(text, "utf8") : Array.from(text).length;
+  return unit === "bytes"
+    ? Buffer.byteLength(text, "utf8")
+    : Array.from(text).length;
 }

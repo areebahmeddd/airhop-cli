@@ -2,15 +2,18 @@
 // different characteristic would split the network, a different file cap
 // would refuse files the daemon accepts.
 
+import { MAX_FILE_BYTES as AIRHOP_MAX_FILE_BYTES } from "@core/mesh/wire/file-packet";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { MAX_FILE_BYTES as AIRHOP_MAX_FILE_BYTES } from "@core/mesh/wire/file-packet";
 import { describe, expect, it } from "vitest";
 import { cliRoot } from "../scripts/aliases.mjs";
 import { MAX_FILE_BYTES, MAX_READ_LIMIT } from "../src/api/protocol";
 import { CHARACTERISTIC_UUID } from "../src/radio/bluez-ble-module";
+import {
+  BELL_GAP_MS,
+  ROOM_REPLAY_WINDOW_MS,
+} from "../src/tui/chat-screen-model";
 import { WORDMARK } from "../src/tui/wordmark";
-import { BELL_GAP_MS, ROOM_REPLAY_WINDOW_MS } from "../src/tui/chat-screen-model";
 import { useTempStorage } from "./temp-storage";
 
 function airhopSource(file: string): string {
@@ -45,7 +48,9 @@ describe("values shared with Airhop", () => {
       airhopSource("src/services/attachment-cache.ts"),
     )?.[1];
     expect(declared).toBeDefined();
-    const bytes = declared?.split("*").reduce((product, factor) => product * Number(factor), 1);
+    const bytes = declared
+      ?.split("*")
+      .reduce((product, factor) => product * Number(factor), 1);
     // Downloads opens the chat store as it loads.
     useTempStorage();
     const { SAVED_QUOTA_BYTES } = await import("../src/daemon/downloads");
@@ -78,7 +83,8 @@ describe("values shared with Airhop", () => {
   });
 
   it("draws the wordmark Airhop's README draws", () => {
-    const block = /```text\n([\s\S]*?)\n```/.exec(airhopSource("README.md"))?.[1] ?? "";
+    const block =
+      /```text\n([\s\S]*?)\n```/.exec(airhopSource("README.md"))?.[1] ?? "";
     expect(block.split("\n").map((line) => line.trimEnd())).toEqual(WORDMARK);
   });
 });

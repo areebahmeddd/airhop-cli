@@ -5,7 +5,10 @@
 import type { MethodName, NodeEvent, ParamsOf, ResultOf } from "./protocol";
 
 export interface ApiClient {
-  call<M extends MethodName>(method: M, params: ParamsOf<M>): Promise<ResultOf<M>>;
+  call<M extends MethodName>(
+    method: M,
+    params: ParamsOf<M>,
+  ): Promise<ResultOf<M>>;
   onEvent(handler: (event: NodeEvent) => void): () => void;
   onClose(handler: () => void): () => void;
   close(): void;

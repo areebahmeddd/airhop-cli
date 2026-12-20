@@ -10,7 +10,11 @@
 // Notifications go out by changing the characteristic's Value, which reaches
 // every subscribed central at once (see NotifyFanout).
 
-import { DBusError, Variant, interface as dbusInterface } from "@particle/dbus-next";
+import {
+  DBusError,
+  Variant,
+  interface as dbusInterface,
+} from "@particle/dbus-next";
 import type { ManagedObjects, RadioBus } from "./dbus-connection";
 
 const { Interface } = dbusInterface;
@@ -20,7 +24,12 @@ const SERVICE_PATH = `${APP_PATH}/service0`;
 export const CHARACTERISTIC_PATH = `${SERVICE_PATH}/char0`;
 export const ADVERTISEMENT_PATH = "/org/airhop/cli/advertisement0";
 
-const CHARACTERISTIC_FLAGS = ["read", "write", "write-without-response", "notify"];
+const CHARACTERISTIC_FLAGS = [
+  "read",
+  "write",
+  "write-without-response",
+  "notify",
+];
 
 export interface WriteRequest {
   devicePath: string;
@@ -35,12 +44,18 @@ export interface GattCallbacks {
   onNotifyingChanged(notifying: boolean): void;
 }
 
-function optionNumber(options: Record<string, Variant>, key: string): number | null {
+function optionNumber(
+  options: Record<string, Variant>,
+  key: string,
+): number | null {
   const v = options[key]?.value as unknown;
   return typeof v === "number" ? v : null;
 }
 
-function optionString(options: Record<string, Variant>, key: string): string | null {
+function optionString(
+  options: Record<string, Variant>,
+  key: string,
+): string | null {
   const v = options[key]?.value as unknown;
   return typeof v === "string" ? v : null;
 }
@@ -55,7 +70,9 @@ class ObjectManagerInterface extends Interface {
   }
 }
 ObjectManagerInterface.configureMembers({
-  methods: { GetManagedObjects: { inSignature: "", outSignature: "a{oa{sa{sv}}}" } },
+  methods: {
+    GetManagedObjects: { inSignature: "", outSignature: "a{oa{sa{sv}}}" },
+  },
 });
 
 class ServiceInterface extends Interface {
@@ -122,7 +139,10 @@ export class CharacteristicInterface extends Interface {
     }
     const offset = optionNumber(options, "offset") ?? 0;
     if (offset !== 0) {
-      throw new DBusError("org.bluez.Error.InvalidOffset", "Partial writes are not reassembled");
+      throw new DBusError(
+        "org.bluez.Error.InvalidOffset",
+        "Partial writes are not reassembled",
+      );
     }
     this.callbacks.onWrite({
       devicePath,
@@ -237,8 +257,13 @@ export class GattApplication {
     callbacks: GattCallbacks,
   ) {
     this.service = new ServiceInterface(serviceUUID);
-    this.characteristic = new CharacteristicInterface(characteristicUUID, callbacks);
-    this.objectManager = new ObjectManagerInterface(() => this.managedObjects());
+    this.characteristic = new CharacteristicInterface(
+      characteristicUUID,
+      callbacks,
+    );
+    this.objectManager = new ObjectManagerInterface(() =>
+      this.managedObjects(),
+    );
   }
 
   export(): void {

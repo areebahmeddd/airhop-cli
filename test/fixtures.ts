@@ -36,7 +36,9 @@ export function msg(id: string, patch: Partial<MessageView> = {}): MessageView {
   };
 }
 
-export function status(patch: Partial<StatusView["bluetooth"]> = {}): StatusView {
+export function status(
+  patch: Partial<StatusView["bluetooth"]> = {},
+): StatusView {
   return {
     apiVersion: 1,
     version: "0.0.0",
@@ -57,8 +59,19 @@ export function status(patch: Partial<StatusView["bluetooth"]> = {}): StatusView
       blocker: "none",
       ...patch,
     },
-    internet: { enabled: false, online: false, relaysConnected: false, socks5: null },
-    roles: { relay: true, courier: true, gateway: false, bridge: false, bridgeActive: false },
+    internet: {
+      enabled: false,
+      online: false,
+      relaysConnected: false,
+      socks5: null,
+    },
+    roles: {
+      relay: true,
+      courier: true,
+      gateway: false,
+      bridge: false,
+      bridgeActive: false,
+    },
     presence: "online",
     location: null,
     peersNearby: 3,

@@ -9,7 +9,9 @@ describe("Composer", () => {
       <Composer
         editor={{ text: "hello", cursor: 5 }}
         hint=""
-        chat={chat("#bluetooth", { composeLimit: { unit: "characters", max: 2000 } })}
+        chat={chat("#bluetooth", {
+          composeLimit: { unit: "characters", max: 2000 },
+        })}
         width={60}
         row={10}
         color={false}
@@ -24,7 +26,9 @@ describe("Composer", () => {
       <Composer
         editor={{ text: "/help", cursor: 5 }}
         hint=""
-        chat={chat("#bluetooth", { composeLimit: { unit: "characters", max: 2000 } })}
+        chat={chat("#bluetooth", {
+          composeLimit: { unit: "characters", max: 2000 },
+        })}
         width={60}
         row={10}
         color={false}

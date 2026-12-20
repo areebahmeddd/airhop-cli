@@ -38,7 +38,9 @@ describe("the event feed", () => {
 
       useChatStore.getState().removeChannel("#ops");
       await new Promise((resolve) => setImmediate(resolve));
-      const removed = events.flatMap((e) => (e.type === "message-removed" ? [e.id] : []));
+      const removed = events.flatMap((e) =>
+        e.type === "message-removed" ? [e.id] : [],
+      );
       expect(removed.toSorted()).toEqual(["hello", "later"]);
     } finally {
       stop();

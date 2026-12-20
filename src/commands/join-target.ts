@@ -11,6 +11,7 @@ export type JoinTarget = { geohash: string } | { link: string };
 
 export function joinTarget(text: string): JoinTarget {
   const trimmed = text.trim();
-  if (GEOHASH.test(trimmed)) return { geohash: trimmed.replace(/^#/, "").toLowerCase() };
+  if (GEOHASH.test(trimmed))
+    return { geohash: trimmed.replace(/^#/, "").toLowerCase() };
   return { link: trimmed };
 }

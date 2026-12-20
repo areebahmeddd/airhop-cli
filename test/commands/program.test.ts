@@ -29,7 +29,9 @@ describe("the command line", () => {
   it("names an unknown verb as one, rather than an extra argument", async () => {
     const error = await run("chat", "foo");
     expect(error).toBeInstanceOf(CommandError);
-    expect((error as CommandError).message).toMatch(/^Unknown command chat foo;/);
+    expect((error as CommandError).message).toMatch(
+      /^Unknown command chat foo;/,
+    );
     expect((error as CommandError).exitCode).toBe(ExitCode.Usage);
   });
 
@@ -61,10 +63,14 @@ describe("the command line", () => {
 
   it("suggests the command a typo was close to", async () => {
     const noun = await run("satus");
-    expect((noun as CommandError).message).toBe("Unknown command satus; did you mean status?");
+    expect((noun as CommandError).message).toBe(
+      "Unknown command satus; did you mean status?",
+    );
     expect((noun as CommandError).exitCode).toBe(ExitCode.Usage);
     const verb = await run("chat", "raed");
-    expect((verb as CommandError).message).toBe("Unknown command chat raed; did you mean read?");
+    expect((verb as CommandError).message).toBe(
+      "Unknown command chat raed; did you mean read?",
+    );
   });
 
   it("takes a southern latitude without mistaking it for an option", async () => {

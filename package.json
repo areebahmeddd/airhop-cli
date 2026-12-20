@@ -31,23 +31,20 @@
   "files": [
     "dist/THIRD-PARTY-NOTICES.txt"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "sea": "node scripts/sea.mjs",
+    "deb": "node scripts/deb.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
     "deadcode": "knip --no-progress && knip --production --no-progress",
     "verify:invisibles": "node scripts/check-invisibles.mjs",
-    "smoke": "node scripts/smoke.mjs",
-    "sea": "node scripts/sea.mjs",
-    "deb": "node scripts/deb.mjs",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run verify:invisibles && npm run deadcode && npm test && npm run build && npm run smoke",
     "prepublishOnly": "npm run build"
   },
@@ -91,5 +88,8 @@
   "cpu": [
     "x64",
     "arm64"
-  ]
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
 }

@@ -10,6 +10,7 @@ import { chmodSync, lstatSync, mkdirSync, unlinkSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { createLogger, describeError, errorCode } from "../log";
+import type { ApiClient } from "./api-client";
 import { LineReader, LineTooLongError } from "./line-reader";
 import {
   ErrorCode,
@@ -20,7 +21,6 @@ import {
   type ParamsOf,
   type ResultOf,
 } from "./protocol";
-import type { ApiClient } from "./api-client";
 import { RpcError } from "./rpc-error";
 
 const log = createLogger("api");
@@ -63,7 +63,10 @@ function isRequest(value: unknown): value is Request {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   const idOk =
-    v.id === undefined || v.id === null || typeof v.id === "string" || typeof v.id === "number";
+    v.id === undefined ||
+    v.id === null ||
+    typeof v.id === "string" ||
+    typeof v.id === "number";
   return v.jsonrpc === "2.0" && typeof v.method === "string" && idOk;
 }
 
@@ -136,7 +139,10 @@ class ClientConnection implements Connection {
       this.send({
         jsonrpc: "2.0",
         id: null,
-        error: { code: ErrorCode.InvalidRequest, message: "Not a JSON-RPC 2.0 request" },
+        error: {
+          code: ErrorCode.InvalidRequest,
+          message: "Not a JSON-RPC 2.0 request",
+        },
       });
       return;
     }
@@ -181,14 +187,20 @@ export class RpcServer {
       });
     });
     chmodSync(socketPath, shared ? 0o660 : 0o600);
-    server.on("error", (error) => log.error(`control socket: ${describeError(error)}`));
+    server.on("error", (error) =>
+      log.error(`control socket: ${describeError(error)}`),
+    );
     this.server = server;
   }
 
   broadcast(event: NodeEvent): void {
     for (const connection of this.connections) {
       if (connection.subscribed) {
-        connection.send({ jsonrpc: "2.0", method: EVENT_METHOD, params: event });
+        connection.send({
+          jsonrpc: "2.0",
+          method: EVENT_METHOD,
+          params: event,
+        });
       }
     }
     for (const local of this.locals) {
@@ -215,7 +227,10 @@ export class RpcServer {
     this.locals.add(local);
     return {
       call: async (method, params) => {
-        const reply = await this.dispatch({ jsonrpc: "2.0", id: local.id, method, params }, local);
+        const reply = await this.dispatch(
+          { jsonrpc: "2.0", id: local.id, method, params },
+          local,
+        );
         if ("error" in reply) {
           throw new RpcError(
             reply.error.code as ErrorCodeValue,
@@ -263,18 +278,36 @@ export class RpcServer {
   async dispatch(
     request: Request,
     connection: Connection,
-  ): Promise<{ result: unknown } | { error: { code: number; message: string; data?: unknown } }> {
-    const handler = (this.handlers as Record<string, Handler<MethodName> | undefined>)[
-      request.method
-    ];
-    if (handler === undefined || !Object.hasOwn(this.handlers, request.method)) {
+  ): Promise<
+    | { result: unknown }
+    | { error: { code: number; message: string; data?: unknown } }
+  > {
+    const handler = (
+      this.handlers as Record<string, Handler<MethodName> | undefined>
+    )[request.method];
+    if (
+      handler === undefined ||
+      !Object.hasOwn(this.handlers, request.method)
+    ) {
       return {
-        error: { code: ErrorCode.MethodNotFound, message: `No method ${request.method}` },
+        error: {
+          code: ErrorCode.MethodNotFound,
+          message: `No method ${request.method}`,
+        },
       };
     }
     const params = request.params ?? {};
-    if (typeof params !== "object" || params === null || Array.isArray(params)) {
-      return { error: { code: ErrorCode.InvalidParams, message: "Params must be an object" } };
+    if (
+      typeof params !== "object" ||
+      params === null ||
+      Array.isArray(params)
+    ) {
+      return {
+        error: {
+          code: ErrorCode.InvalidParams,
+          message: "Params must be an object",
+        },
+      };
     }
     try {
       const result = await handler(params, connection);
@@ -293,9 +326,12 @@ export class RpcServer {
       // failure, since a file error's text names the file, which may be a
       // peer's.
       const code = errorCode(error);
-      const kind = code === "unknown" && error instanceof Error ? error.name : code;
+      const kind =
+        code === "unknown" && error instanceof Error ? error.name : code;
       log.error(`${request.method} failed (${kind})`);
-      return { error: { code: ErrorCode.Internal, message: describeError(error) } };
+      return {
+        error: { code: ErrorCode.Internal, message: describeError(error) },
+      };
     }
   }
 }
@@ -307,15 +343,22 @@ export class RpcServer {
 // its place, or sticky like /tmp, where nobody can remove or replace a file
 // they do not own.
 function prepareSocketDir(dir: string, shared: boolean): void {
-  const created = mkdirSync(dir, { recursive: true, mode: shared ? 0o750 : 0o700 });
+  const created = mkdirSync(dir, {
+    recursive: true,
+    mode: shared ? 0o750 : 0o700,
+  });
   if (shared || created !== undefined) return;
   const stat = lstatSync(dir);
   if (!stat.isDirectory()) {
-    throw new Error(`${dir} is not a directory; choose another socket with --socket`);
+    throw new Error(
+      `${dir} is not a directory; choose another socket with --socket`,
+    );
   }
   if ((stat.mode & 0o1000) !== 0) return;
   if (stat.uid !== process.getuid?.()) {
-    throw new Error(`${dir} belongs to another user; choose another socket with --socket`);
+    throw new Error(
+      `${dir} belongs to another user; choose another socket with --socket`,
+    );
   }
   if ((stat.mode & 0o022) !== 0) {
     throw new Error(

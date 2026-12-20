@@ -1,7 +1,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { Directory, File, Paths, mimeTypeForName } from "../../shims/expo-file-system";
+import {
+  Directory,
+  File,
+  Paths,
+  mimeTypeForName,
+} from "../../shims/expo-file-system";
 import { useTempStorage } from "../temp-storage";
 
 let dir: string;

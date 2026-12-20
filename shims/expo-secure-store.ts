@@ -43,15 +43,25 @@ export async function setItemAsync(
   writeKeychainItem(key, value);
 }
 
-export async function deleteItemAsync(key: string, _options?: SecureStoreOptions): Promise<void> {
+export async function deleteItemAsync(
+  key: string,
+  _options?: SecureStoreOptions,
+): Promise<void> {
   deleteKeychainItem(key);
 }
 
-export function getItem(key: string, _options?: SecureStoreOptions): string | null {
+export function getItem(
+  key: string,
+  _options?: SecureStoreOptions,
+): string | null {
   return readKeychainItem(key);
 }
 
-export function setItem(key: string, value: string, _options?: SecureStoreOptions): void {
+export function setItem(
+  key: string,
+  value: string,
+  _options?: SecureStoreOptions,
+): void {
   writeKeychainItem(key, value);
 }
 

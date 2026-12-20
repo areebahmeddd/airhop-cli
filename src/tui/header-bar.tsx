@@ -61,7 +61,9 @@ export function HeaderBar({ status, connection, color }: HeaderBarProps) {
           </Text>
         ) : status === null ? null : (
           <Text wrap="truncate-end">
-            <Text color={color && down ? "red" : undefined}>{radioWord(status)}</Text>
+            <Text color={color && down ? "red" : undefined}>
+              {radioWord(status)}
+            </Text>
             {rest.map((part) => ` · ${part}`).join("")}
           </Text>
         )}

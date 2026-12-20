@@ -9,9 +9,13 @@ beforeEach(() => {
 
 describe("expo-location", () => {
   it("is denied with no location set", async () => {
-    expect((await Location.getForegroundPermissionsAsync()).granted).toBe(false);
+    expect((await Location.getForegroundPermissionsAsync()).granted).toBe(
+      false,
+    );
     expect(await Location.getLastKnownPositionAsync()).toBeNull();
-    await expect(Location.getCurrentPositionAsync()).rejects.toThrow(/No location/);
+    await expect(Location.getCurrentPositionAsync()).rejects.toThrow(
+      /No location/,
+    );
     expect(await Location.hasServicesEnabledAsync()).toBe(false);
   });
 

@@ -39,12 +39,14 @@ function fold(text: string): string {
 function knownPeerIDs(): Set<string> {
   const ids = new Set<string>();
   for (const id of usePeerStore.getState().peers.keys()) ids.add(id);
-  for (const id of Object.keys(useContactsStore.getState().contacts)) ids.add(id);
+  for (const id of Object.keys(useContactsStore.getState().contacts))
+    ids.add(id);
   for (const id of useBlockedStore.getState().blockedPeerIDs) {
     if (PEER_ID.test(id)) ids.add(id);
   }
   for (const channel of useChatStore.getState().channels) {
-    if (isDmChannel(channel) && PEER_ID.test(peerIDOfDm(channel))) ids.add(peerIDOfDm(channel));
+    if (isDmChannel(channel) && PEER_ID.test(peerIDOfDm(channel)))
+      ids.add(peerIDOfDm(channel));
   }
   return ids;
 }
@@ -52,9 +54,13 @@ function knownPeerIDs(): Set<string> {
 // The names a peer answers to: the label this node shows, the name they
 // announced, and the name derived from their peer ID.
 function namesOf(peerID: string): string[] {
-  const names = new Set<string>([fold(resolveDisplayName(peerID)), fold(peerIDToUsername(peerID))]);
+  const names = new Set<string>([
+    fold(resolveDisplayName(peerID)),
+    fold(peerIDToUsername(peerID)),
+  ]);
   const announced = usePeerStore.getState().getPeer(peerID)?.nickname;
-  if (announced !== undefined && announced.length > 0) names.add(fold(announced));
+  if (announced !== undefined && announced.length > 0)
+    names.add(fold(announced));
   const own = useContactsStore.getState().ownNicknameFor(peerID);
   if (own !== undefined && own.length > 0) names.add(fold(own));
   return [...names];
@@ -78,7 +84,9 @@ export function resolvePeer(reference: string): string {
   if (matches.length === 0) throw notFound(`No peer called ${raw}`);
   throw ambiguous(
     `${raw} could be ${String(matches.length)} peers; use a peer ID`,
-    matches.map((peerID) => `${stripIsolates(resolveDisplayName(peerID))} ${peerID}`),
+    matches.map(
+      (peerID) => `${stripIsolates(resolveDisplayName(peerID))} ${peerID}`,
+    ),
   );
 }
 
@@ -101,7 +109,10 @@ export function resolveGroup(reference: string): string {
 
 // `create`: a peer's DM may be named before it exists, as tapping a name in
 // the app opens one.
-export function resolveChat(reference: string, options: { create?: boolean } = {}): string {
+export function resolveChat(
+  reference: string,
+  options: { create?: boolean } = {},
+): string {
   const raw = reference.trim();
   if (raw.length === 0) throw invalidParams("Name a chat");
   const chat = useChatStore.getState();
@@ -115,7 +126,8 @@ export function resolveChat(reference: string, options: { create?: boolean } = {
   const labelMatches = channels.filter((channel) => {
     const label = fold(chatLabel(channel));
     if (isDmChannel(channel)) return label === wanted || `@${label}` === wanted;
-    if (label === wanted || `#${label}` === wanted || label === `#${wanted}`) return true;
+    if (label === wanted || `#${label}` === wanted || label === `#${wanted}`)
+      return true;
     if (isManualGeoChannel(channel)) {
       const gh = manualGeohashOf(channel) ?? "";
       return wanted === gh || wanted === `#${gh}`;
@@ -129,7 +141,8 @@ export function resolveChat(reference: string, options: { create?: boolean } = {
       labelMatches,
     );
   }
-  if (raw.startsWith("#")) throw notFound(`No chat ${raw}; airhop chat list shows them`);
+  if (raw.startsWith("#"))
+    throw notFound(`No chat ${raw}; airhop chat list shows them`);
 
   let peerID: string;
   try {
@@ -142,5 +155,7 @@ export function resolveChat(reference: string, options: { create?: boolean } = {
   }
   const dm = dmChannel(peerID);
   if (channels.includes(dm) || options.create === true) return dm;
-  throw notFound(`No conversation with ${raw} yet; airhop chat send ${raw} starts one`);
+  throw notFound(
+    `No conversation with ${raw} yet; airhop chat send ${raw} starts one`,
+  );
 }

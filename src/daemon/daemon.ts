@@ -31,7 +31,9 @@ export interface RunningDaemon {
   done: Promise<"stopped" | "wiped">;
 }
 
-export async function startDaemon(options: DaemonOptions): Promise<RunningDaemon> {
+export async function startDaemon(
+  options: DaemonOptions,
+): Promise<RunningDaemon> {
   await removeStaleSocket(options.socketPath);
   const node = await startNode(options);
   const runtime = node.runtime;
@@ -107,8 +109,12 @@ export async function startDaemon(options: DaemonOptions): Promise<RunningDaemon
     await node.stop();
     throw error;
   }
-  const stopEvents = runtime.startEventFeed((event) => liveServer.broadcast(event));
-  const stopRadio = node.radio.onStateChange(() => liveServer.broadcast({ type: "status" }));
+  const stopEvents = runtime.startEventFeed((event) =>
+    liveServer.broadcast(event),
+  );
+  const stopRadio = node.radio.onStateChange(() =>
+    liveServer.broadcast({ type: "status" }),
+  );
   const stopDownloads = runtime.startDownloads();
   stopFeeds = () => {
     stopEvents();

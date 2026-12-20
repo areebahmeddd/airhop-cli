@@ -1,8 +1,24 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "entry": ["src/main.ts!", "shims/*.ts!", "scripts/*.mjs!", "test/**/*.test.{ts,tsx}"],
-  "project": ["src/**/*.{ts,tsx}!", "shims/**/*.ts!", "scripts/*.mjs!", "test/**/*.{ts,tsx}"],
+  "entry": [
+    "src/main.ts!",
+    "shims/*.ts!",
+    "scripts/*.mjs!",
+    "test/**/*.test.{ts,tsx}"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}!",
+    "shims/**/*.ts!",
+    "scripts/*.mjs!",
+    "test/**/*.{ts,tsx}"
+  ],
   "ignoreBinaries": ["dpkg-deb"],
-  "ignoreDependencies": ["@cashu/cashu-ts", "@noble/ciphers", "@scure/bip39", "pako", "zustand"]
+  "ignoreDependencies": [
+    "@cashu/cashu-ts",
+    "@noble/ciphers",
+    "@scure/bip39",
+    "pako",
+    "zustand"
+  ]
 }

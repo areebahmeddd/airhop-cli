@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { findPattern, threadRows, wrapSpans, type Row } from "../../src/tui/thread-rows";
+import {
+  findPattern,
+  threadRows,
+  wrapSpans,
+  type Row,
+} from "../../src/tui/thread-rows";
 import { msg } from "../fixtures";
 
-const text = (rows: Row[]) => rows.map((row) => row.map((span) => span.text).join(""));
+const text = (rows: Row[]) =>
+  rows.map((row) => row.map((span) => span.text).join(""));
 
 describe("wrapSpans", () => {
   it("moves whole words to the next row and drops the space a break falls on", () => {
-    expect(text(wrapSpans([{ text: "one two three", style: "plain" }], 8))).toEqual([
-      "one two",
-      "three",
-    ]);
+    expect(
+      text(wrapSpans([{ text: "one two three", style: "plain" }], 8)),
+    ).toEqual(["one two", "three"]);
   });
 
   it("cuts a word wider than the row between graphemes, by terminal columns", () => {
@@ -18,15 +23,17 @@ describe("wrapSpans", () => {
       "def",
       "gh",
     ]);
-    expect(text(wrapSpans([{ text: "日本語です", style: "plain" }], 4))).toEqual([
-      "日本",
-      "語で",
-      "す",
-    ]);
+    expect(
+      text(wrapSpans([{ text: "日本語です", style: "plain" }], 4)),
+    ).toEqual(["日本", "語で", "す"]);
   });
 
   it("starts a row at each line break, blank lines included", () => {
-    expect(text(wrapSpans([{ text: "a\n\nb", style: "plain" }], 10))).toEqual(["a", "", "b"]);
+    expect(text(wrapSpans([{ text: "a\n\nb", style: "plain" }], 10))).toEqual([
+      "a",
+      "",
+      "b",
+    ]);
   });
 
   it("keeps each span's style across a break", () => {
@@ -59,8 +66,13 @@ describe("threadRows", () => {
   });
 
   it("marks a failed send, and turns a tab into a space", () => {
-    const [row] = threadRows([msg("a", { text: "a\tb", mine: true, status: "failed" })], 80).rows;
-    expect(row.map((span) => span.text).join("")).toMatch(/you: a b \(failed\)$/);
+    const [row] = threadRows(
+      [msg("a", { text: "a\tb", mine: true, status: "failed" })],
+      80,
+    ).rows;
+    expect(row.map((span) => span.text).join("")).toMatch(
+      /you: a b \(failed\)$/,
+    );
     expect(row.at(-1)?.style).toBe("failed");
   });
 });
@@ -93,7 +105,9 @@ describe("threadRows with a find", () => {
     );
     expect(thread.matches).toEqual([0, 2]);
     expect(marks(thread.rows)).toEqual(["gate", "gate", "Gate"]);
-    expect(threadRows([msg("a", { text: "x" })], 80, findPattern(":")).matches).toEqual([]);
+    expect(
+      threadRows([msg("a", { text: "x" })], 80, findPattern(":")).matches,
+    ).toEqual([]);
   });
 
   it("keeps a match marked across a row break", () => {
