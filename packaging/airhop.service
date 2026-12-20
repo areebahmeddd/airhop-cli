@@ -1,0 +1,66 @@
+# The Airhop node as a system service: it owns the Bluetooth adapter, the
+# identity in /var/lib/airhop and the control socket /run/airhop/airhop.sock.
+# Members of the airhop group can use the socket, so `sudo usermod -aG airhop
+# $USER` lets a login run airhop against this node.
+
+[Unit]
+Description=Airhop mesh node
+Documentation=https://github.com/areebahmeddd/airhop-cli
+# No network wait: the relays connect whenever the network comes up.
+Wants=bluetooth.service
+After=bluetooth.service
+
+[Service]
+Type=simple
+User=airhop
+Group=airhop
+# BlueZ's D-Bus policy lets the bluetooth group drive the adapter.
+SupplementaryGroups=bluetooth
+ExecStart=/usr/bin/airhop daemon
+# A wipe or `airhop daemon stop` exits 0, which on-failure leaves stopped until
+# the next boot: a wiped node must not come straight back as a new identity. A
+# restart after a crash mid-wipe finishes the wipe and exits 0 the same way.
+Restart=on-failure
+RestartSec=5
+Environment=NO_COLOR=1
+# The socket directory is the access gate: 0750 lets the airhop group in and
+# nobody else. The state directory holds the key file and stays private.
+RuntimeDirectory=airhop
+RuntimeDirectoryMode=0750
+StateDirectory=airhop
+StateDirectoryMode=0700
+UMask=0007
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+KeyringMode=private
+RemoveIPC=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+# D-Bus and the control socket, the relays, and netlink for reading the
+# network interfaces.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+SystemCallErrorNumber=EPERM
+# MemoryDenyWriteExecute stays off: V8 compiles JavaScript to machine code at
+# run time, which needs memory that is writable and then executable.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,3 @@
+# The service's own user, in the bluetooth group BlueZ grants the adapter to.
+u airhop - "Airhop mesh node" /var/lib/airhop
+m airhop bluetooth

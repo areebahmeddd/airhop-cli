@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stops the service before its files go. An upgrade leaves it running: dpkg
+# swaps the binary underneath, and postinst restarts onto it.
+set -e
+
+if [ -z "${DPKG_ROOT:-}" ] && [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+  deb-systemd-invoke stop airhop.service >/dev/null || true
+fi
+
+exit 0

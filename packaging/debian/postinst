@@ -1,0 +1,43 @@
+#!/bin/sh
+# Creates the airhop system user, then enables the service and starts it on a
+# first install, or a reinstall after a removal stopped it. An upgrade
+# restarts it only if it was running: a node stopped on purpose, or wiped,
+# stays stopped. deb-systemd-helper and deb-systemd-invoke are what debhelper
+# uses, so a reinstall, a chroot and policy-rc.d behave as with any other
+# Debian service.
+set -e
+
+if [ "$1" = "configure" ]; then
+  if command -v systemd-sysusers >/dev/null 2>&1; then
+    systemd-sysusers /usr/lib/sysusers.d/airhop.conf
+  else
+    getent group airhop >/dev/null || addgroup --system airhop
+    getent passwd airhop >/dev/null ||
+      adduser --system --ingroup airhop --home /var/lib/airhop --no-create-home \
+        --gecos "Airhop mesh node" airhop
+    if getent group bluetooth >/dev/null; then adduser airhop bluetooth >/dev/null; fi
+  fi
+fi
+
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ]; then
+  # Undoes only the mask a removal left, whose record says the removal also
+  # stopped the node.
+  removed=
+  if [ -e /var/lib/systemd/deb-systemd-helper-masked/airhop.service ]; then removed=1; fi
+  deb-systemd-helper unmask airhop.service >/dev/null || true
+  if deb-systemd-helper --quiet was-enabled airhop.service; then
+    deb-systemd-helper enable airhop.service >/dev/null || true
+  else
+    deb-systemd-helper update-state airhop.service >/dev/null || true
+  fi
+  if [ -d /run/systemd/system ]; then
+    systemctl --system daemon-reload >/dev/null || true
+    if [ -z "$2" ] || [ -n "$removed" ]; then
+      deb-systemd-invoke start airhop.service >/dev/null || true
+    else
+      deb-systemd-invoke try-restart airhop.service >/dev/null || true
+    fi
+  fi
+fi
+
+exit 0

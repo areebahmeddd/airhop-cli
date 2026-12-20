@@ -1,0 +1,22 @@
+#!/bin/sh
+# A removal masks the service while its unit file is gone, and a reinstall
+# lifts that mask, leaving it enabled or disabled as before. A purge forgets
+# it, and deletes the node's identity, keys and chats, as `airhop wipe` would.
+# The airhop user stays, as Debian policy asks of system users.
+set -e
+
+if [ -d /run/systemd/system ]; then
+  systemctl --system daemon-reload >/dev/null || true
+fi
+if [ "$1" = "remove" ] && [ -x /usr/bin/deb-systemd-helper ]; then
+  deb-systemd-helper mask airhop.service >/dev/null || true
+fi
+if [ "$1" = "purge" ]; then
+  if [ -x /usr/bin/deb-systemd-helper ]; then
+    deb-systemd-helper purge airhop.service >/dev/null || true
+    deb-systemd-helper unmask airhop.service >/dev/null || true
+  fi
+  rm -rf /var/lib/airhop
+fi
+
+exit 0
