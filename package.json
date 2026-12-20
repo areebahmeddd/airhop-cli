@@ -31,6 +31,9 @@
   "files": [
     "dist/THIRD-PARTY-NOTICES.txt"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
