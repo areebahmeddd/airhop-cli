@@ -1,6 +1,6 @@
 {
   "name": "airhop-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Airhop for Linux and Raspberry Pi: an encrypted Bluetooth mesh node and terminal chat client",
   "keywords": [
     "airhop",
