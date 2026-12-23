@@ -1,8 +1,5 @@
-// The data directory the shims write under, set once per process before any
-// Airhop module loads.
-//
-// Airhop's stores open their partitions at import, so the directory has to be
-// known by then; node-host.ts configures it before it imports the mesh.
+// The data directory the shims write under. Airhop's stores open their
+// partitions at import, so node-host.ts sets it before it imports the mesh.
 
 import { chmodSync, mkdirSync, statSync } from "node:fs";
 import type { DataPaths } from "./data-paths";

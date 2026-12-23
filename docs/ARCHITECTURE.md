@@ -50,7 +50,12 @@ Moving to a new Airhop release is a submodule bump to its tag followed by `npm r
 
 The data directory is `$XDG_DATA_HOME/airhop`, or the `StateDirectory` systemd hands the service. Its `kv/` folder holds one JSON file per store partition, with the synchronous handle MMKV gives Airhop. A partition lives in memory and is written atomically (temporary file, fsync, rename) a moment after its first unsaved change, and every partition is written on any orderly exit.
 
-Every secret Airhop's keychain registry names lives in `keychain.json`, mode 0600. The node refuses to read it if other users can. That keeps Airhop's panic wipe working: the wipe deletes every registry entry, and the CLI then deletes the data directory. A wipe killed partway leaves Airhop's marker, on disk from before the first destructive step until the stores, erased last, go with it, and the next start finishes the wipe the same way and exits 0 rather than coming up as a new identity. A store file too damaged to load does not stop `airhop wipe`, which then erases the directory without it.
+Every secret Airhop's keychain registry names lives in `keychain.json`, mode 0600. The node refuses to read it if other users can.
+
+A wipe runs Airhop's panic wipe, which deletes every registry entry, and then deletes the data directory:
+
+- Airhop's wipe marker is on disk before the first destructive step, and goes with the stores, which are erased last. After a wipe killed partway, the next start finds the marker, finishes the wipe the same way and exits 0 rather than coming up as a new identity.
+- A store file too damaged to load does not stop `airhop wipe`, which then erases the directory without Airhop's stores.
 
 `daemon.lock` makes one process the owner of a data directory: a daemon, or a chat screen that started the mesh itself.
 
@@ -62,10 +67,12 @@ It keeps the Android module's contract: link IDs (`c:` plus the address for a li
 
 - BlueZ never says which central subscribed, so a central is linked on its first write, its announce.
 - BlueZ notifies every subscribed central at once, so `notify-fanout.ts` sends a broadcast once rather than once per link.
-- BlueZ cuts each notification to its central's MTU, which it passes with every write, so a link a central dialed reports that MTU less the ATT header as its `maxFrame` (20, the default MTU's, when BlueZ passes none) and Airhop sizes fragments to fit. A link this node dialed takes long writes and reports none, which Airhop reads as 512.
+- BlueZ cuts each notification to its central's MTU, which it passes with every write. A link a central dialed therefore reports that MTU less the ATT header as its `maxFrame`, or 20 (the default MTU's) when BlueZ passes none, and Airhop sizes fragments to fit.
+- A link this node dialed takes long writes and reports no `maxFrame`, which Airhop reads as 512.
 - BlueZ reassembles long writes, so every write that reaches the server is one whole frame.
 - Discovery runs without a UUID filter, and devices are matched by advertised UUID or service data.
-- A dial goes connect, then services resolved, then subscribe. A write goes as a command when it fits the MTU and as a request otherwise. The central role holds up to six links, and a link found dead is disconnected and its device removed from BlueZ, so the device list stays bounded on a long run.
+- A dial goes connect, then services resolved, then subscribe. A write goes as a command when it fits the MTU and as a request otherwise.
+- The central role holds up to 6 links. A link found dead is disconnected and its device removed from BlueZ, so the device list stays bounded on a long run.
 - BlueZ can drop the advertisement on its own, as an adapter reset does. The module raises `advertiseFailed`, the event the Android module raises when advertising fails, and Airhop advertises again.
 - Signals count only from BlueZ's own connection on the bus, and owner changes only from the bus itself, so another local process cannot fake a device, a write or a power change.
 - Timings use the monotonic clock: a Pi has no real-time clock, and its wall clock jumps when the network sets it.
@@ -78,7 +85,12 @@ To Airhop, a missing adapter, a stopped BlueZ and Bluetooth switched off all rea
 
 The socket is `$XDG_RUNTIME_DIR/airhop/airhop.sock` for a user (in the data directory when there is no runtime directory, as over some SSH logins), or `/run/airhop/airhop.sock` for the service. Nothing listens on a network. Access is decided by file permissions: a user's socket directory is 0700, and the service's is 0750, open to the `airhop` group. A client tries its own socket first, then the service's; `wipe` and `daemon stop` act only on its own.
 
-A client that subscribes gets events: each new message, each message whose status changed, each message the node let go of (a disappearing message, a deletion, the per-chat trim), and coarse "read me again" signals for the chat list, peers and node state, coalesced so a busy room does not become a busy socket.
+A client that subscribes gets events:
+
+- each new message, and each message whose status or content changed
+- each message the node let go of: a disappearing message, a deletion, the per-chat trim
+- coarse "read me again" signals for the chat list, peers and node state, coalesced so a busy room does not become a busy socket
+- the daemon stopping or being wiped
 
 `airhop` with no daemon running starts the mesh in its own process and opens the same socket, so commands from other shells still work while the screen is open. The mesh stops when the screen closes.
 
@@ -94,7 +106,12 @@ The terminal's bell stands in for the app's haptic, on Airhop's rules for an app
 
 ## The Bundle and the Executables
 
-`scripts/build.mjs` bundles the CLI, Airhop and every dependency into one ES module, `dist/airhop.mjs`, which is what npm installs. It is an ES module because Ink's renderer uses top-level await. The WebSocket library's optional native speedups (`bufferutil`, `utf-8-validate`) and the debug package's color probe (`supports-color`) stay external, each loaded inside a `try` and absent on purpose, as does dbus-next's X11 session bus discovery (`x11`), which the system bus never reaches. `dist/THIRD-PARTY-NOTICES.txt` carries the license of everything bundled.
+`scripts/build.mjs` bundles the CLI, Airhop and every dependency into one ES module, `dist/airhop.mjs`, which is what npm installs. It is an ES module because Ink's renderer uses top-level await. `dist/THIRD-PARTY-NOTICES.txt` carries the license of everything bundled.
+
+A few optional packages stay external and are absent on purpose:
+
+- `bufferutil` and `utf-8-validate`, the WebSocket library's native speedups, and `supports-color`, the debug package's color probe. Each is loaded inside a `try`.
+- `x11`, dbus-next's discovery of a session bus, which the system bus never reaches.
 
 `scripts/sea.mjs` builds a single executable from the bundle with Node 26's `--build-sea`, which a single executable with an ES module main needs. Each architecture is built on a runner of that architecture, so the V8 code cache can be included. `scripts/deb.mjs` packages the executable with the systemd unit and the sysusers entry.
 
@@ -103,8 +120,12 @@ The terminal's bell stands in for the app's haptic, on Airhop's rules for an app
 - **Platform reports `android`.** Airhop gates the Android-only Bluetooth events on it, and the BlueZ radio keeps the Android module's contract.
 - **English only.** The commands and screens are English, and so are the rows Airhop writes through its catalog, since the localization shim reports English. A terminal also draws right-to-left text left to right.
 - **Reading does not mark read.** `airhop chat read` leaves the unread count alone unless given `--mark-read`, since marking a DM read sends read receipts. Opening a chat in the chat screen marks it once it has stayed open for a second, as opening a chat in the app does, so moving through the list on the way to another sends nothing.
-- **Over-long text is never cut.** `chat send` refuses a message over its chat's limit and names the limit: the wire budget in public rooms and DMs, and the app composer's 2000 characters in private channels and groups. The chat screen's composer counts against the same limit and, like the app's, takes no more once it is reached.
-- **Received files are copied out.** Airhop keeps attachments in its cache under names of its own; the node copies each into `downloads/` under the file name the sender gave. A saved file follows Airhop's rules for received media: it goes with its message (a disappearing message takes its file along) and after Airhop's media retention, a week by default, and the folder holds at most Airhop's received-media quota, the oldest going first. Expired media is swept at start and every 12 hours, as the app sweeps on each return to the foreground. Files put there by hand are never touched. A photo or voice note sent over the internet is not fetched, since Airhop downloads it through React Native's `XMLHttpRequest`: it shows as its name and size, and the marker's URL and key reach no client.
+- **Over-long text is never cut.** `chat send` refuses a message over its chat's limit and names the limit: the wire budget in DMs, the length past which receivers hide a message as spam in public rooms, and the app composer's 2000 characters in private channels and groups. The chat screen's composer counts against the same limit and, like the app's, takes no more once it is reached.
+- **Received files are copied out.** Airhop keeps attachments in its cache under names of its own; the node copies each into `downloads/` under the file name the sender gave.
+  - A saved file goes with its message, so a disappearing message takes its file along, and after Airhop's media retention, a week by default. Expired media is swept at start and every 12 hours, as the app sweeps on each return to the foreground.
+  - The folder holds at most Airhop's received-media quota, the oldest going first.
+  - Files put there by hand are never touched.
+- **Internet media is not fetched.** Airhop downloads a photo or voice note sent over the internet through React Native's `XMLHttpRequest`, which Node lacks. It shows as its name and size, and the marker's URL and key reach no client.
 - **A fixed location.** A Pi has no GPS, so `airhop location set` gives the node one through the `expo-location` shim. Without one, Airhop behaves as on a phone that denied location.
 - **No nickname command.** Airhop derives a node's name from its peer ID, as the app does; `airhop contact rename` names other people locally.
 - **Unhandled rejections are warnings; uncaught exceptions write the stores out and exit.** A relay that drops mid-handshake should not take the node down, and a real fault should not lose the last few seconds of chat.

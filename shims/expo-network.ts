@@ -2,9 +2,8 @@
 //
 // Linux tells an unprivileged process about address changes only through
 // netlink, which Node does not expose, so the interfaces are polled while
-// anyone listens. Airhop's reachability watch already waits 2.5 s for a
-// reading to settle before acting on it, so a few seconds of polling delay
-// costs nothing it would have used.
+// anyone listens. A change is seen up to POLL_MS late, on top of the 2.5 s
+// Airhop's reachability watch waits for a reading to settle.
 
 import { networkInterfaces } from "node:os";
 

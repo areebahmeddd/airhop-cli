@@ -65,8 +65,7 @@ export class KeyValuePartition {
   }
 
   // Keys sit in a file of their own (keychain.json), so the partition itself is
-  // never encrypted; this reports what the caller asked for, which is all the
-  // stores read it for.
+  // never encrypted; this reports what the caller asked for.
   get isEncrypted(): boolean {
     return this.encrypted;
   }

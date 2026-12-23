@@ -1,7 +1,7 @@
-// The hint for a mistyped command, matched as commander matches its own:
-// optimal string alignment distance, so swapped letters cost one edit, within
-// two edits and sharing more than 40 % of the longer word, so a short or
-// unrelated word gets no guess.
+// The hint for a mistyped command, measured as commander measures its own:
+// optimal string alignment distance, so swapped letters cost 1 edit. A match
+// is within 2 edits (commander allows 3) and shares more than 40 % of the
+// longer word, so a short or unrelated word gets no guess.
 
 const MAX_EDITS = 2;
 const MIN_SIMILARITY = 0.4;

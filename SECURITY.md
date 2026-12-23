@@ -29,11 +29,12 @@ We will credit you in the advisory unless you prefer to stay anonymous. Only the
 
 ## Verifying a Release
 
-Every release lists SHA-256 checksums in `SHA256SUMS`, and each executable and `.deb` carries a build provenance attestation:
+Every release lists SHA-256 checksums in `SHA256SUMS`, each executable and `.deb` carries a build provenance attestation, and the release is immutable once published:
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
 gh attestation verify airhop-linux-arm64 --repo areebahmeddd/airhop-cli
+gh release verify-asset <tag> airhop-linux-arm64 --repo areebahmeddd/airhop-cli
 ```
 
 The npm package is published with provenance, which `npm audit signatures` checks after an install.

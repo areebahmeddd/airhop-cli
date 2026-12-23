@@ -1,9 +1,9 @@
 // Brings a node up in this process: storage, the lock, the radio, the relay
 // socket, then Airhop's mesh.
 //
-// Order is the point. Airhop's modules open their store partitions and look
-// up their native modules as they load, so they load last, through a dynamic
-// import, once everything they reach for exists.
+// Airhop's modules open their store partitions and look up their native
+// modules as they load, so they load last, through a dynamic import, once
+// everything they reach for exists.
 
 import { existsSync, readdirSync, rmdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -206,7 +206,8 @@ export async function startNode(options: NodeOptions): Promise<RunningNode> {
         } catch (error) {
           log.warn(`stopping the mesh: ${describeError(error)}`);
         }
-        // Before the radio's slow goodbyes, which a second Ctrl+C may cut short.
+        // Before the radio's slow goodbyes, which a second Ctrl+C may cut
+        // short.
         flushAllPartitions();
         await disposeRadio(radio);
         flushAllPartitions();

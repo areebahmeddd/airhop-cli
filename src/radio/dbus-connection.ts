@@ -135,7 +135,8 @@ export class DbusConnection implements RadioBus {
         timer.unref();
       });
     } catch (error) {
-      // Its own error listener is gone, so a late socket error has nowhere to go.
+      // Its own error listener is gone, so a late socket error has nowhere to
+      // go.
       bus.on("error", () => {});
       bus.disconnect();
       // disconnect() only ends this side, and a bus that never answered may

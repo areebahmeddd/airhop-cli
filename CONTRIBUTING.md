@@ -37,7 +37,7 @@ A bug fix comes with a test that fails without the fix. Beyond that:
 
 ## 5. Commits
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0), scoped where one fits: `feat(tui): ...`, `fix(radio): ...`, `docs: ...`. One logical change per commit.
+Commits follow [Conventional Commits](https://conventionalcommits.org/en/v1.0.0), scoped where one fits: `feat(tui): ...`, `fix(radio): ...`, `docs: ...`. One logical change per commit.
 
 Every commit carries a `Signed-off-by` trailer, which `git commit -s` adds. It certifies the [Developer Certificate of Origin](https://developercertificate.org): that you wrote the contribution or have the right to submit it under this project's license.
 

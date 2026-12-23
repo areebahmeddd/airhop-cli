@@ -242,7 +242,7 @@ AdvertisementInterface.configureMembers({
   methods: { Release: { inSignature: "", outSignature: "", noReply: true } },
 });
 
-// Exports the service tree once per bus connection; BlueZ reads it through
+// The service tree, bound to one bus connection. BlueZ reads it through
 // GetManagedObjects at RegisterApplication.
 export class GattApplication {
   readonly characteristic: CharacteristicInterface;

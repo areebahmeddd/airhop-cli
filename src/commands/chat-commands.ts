@@ -441,7 +441,8 @@ export function registerChatCommands(program: Command): void {
             process.stdout.write(bytes);
             return;
           }
-          // The node sends one safe path segment; a name is still never trusted as a path.
+          // The node sends one safe path segment; a name is still never
+          // trusted as a path.
           const destination =
             target ?? (path.basename(sanitize(result.name)) || "file");
           try {

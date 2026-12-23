@@ -42,7 +42,9 @@ Reading leaves the unread count alone unless given `--mark-read`, since marking 
 | `airhop file send <chat> <path>`                  | Send a file of up to 1 MiB over Bluetooth, into `#bluetooth` or a DM with someone nearby        |
 | `airhop file get <chat> <message-id> [-o <path>]` | Save a received file elsewhere, or to stdout with `-o -`; message IDs are in `chat read --json` |
 
-Files, photos and voice notes received over Bluetooth are also saved to the data directory's `downloads/` folder as they arrive; the service's folder is readable only by the service, so `file get` is how a member of the `airhop` group takes a copy. One sent over the internet shows as its name and size only, since the node does not fetch it.
+Files, photos and voice notes received over Bluetooth are also saved to the data directory's `downloads/` folder as they arrive. Only the service can read its own folder, so a member of the `airhop` group takes a copy with `file get`.
+
+A file sent over the internet shows as its name and size only, since the node does not fetch it.
 
 ## People
 

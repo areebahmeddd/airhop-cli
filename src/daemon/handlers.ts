@@ -801,7 +801,8 @@ export function createHandlers(context: HandlerContext): Handlers {
           `A channel name is at most ${String(MAX_CHANNEL_NAME)} characters`,
         );
       }
-      // The app's link parser refuses both, so such a name would make a dead link.
+      // The app's link parser refuses both, so such a name would make a dead
+      // link.
       if (/[\s\p{Cc}]/u.test(bare)) {
         throw invalidParams(
           "A channel name has no spaces or control characters",

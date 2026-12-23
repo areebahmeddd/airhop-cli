@@ -6,7 +6,7 @@ This is Airhop's mesh on Linux. Airhop's own `airhop/AGENTS.md`, in the submodul
 
 ## Rules of This Repository
 
-- **Airhop is used, never changed.** Nothing under `airhop/` is edited. A stand-in that cannot be written without an Airhop change, or Airhop code this repository has to copy because it cannot load it, goes to Airhop as the smallest change that would end it, and arrives here with a submodule bump; it is never worked around here.
+- **Airhop is used, never changed.** Nothing under `airhop/` is edited. When a stand-in cannot be written without an Airhop change, or Airhop code would have to be copied because it cannot be loaded, make the smallest change that fixes it in Airhop and bring it here with a submodule bump. Never work around it here.
 - **Never reimplement what Airhop does.** Protocol, crypto, routing, stores and message handling come from `airhop/src` through the path aliases. This repository adds storage, the radio, the daemon, the clients and the shims.
 - **Self-contained.** Nothing reaches outside this folder: no import, script or path into a parent directory. The build fails if the bundle does.
 - **No native code.** Everything ships as one JavaScript bundle and the single executables built from it.

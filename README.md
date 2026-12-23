@@ -1,7 +1,6 @@
 # Airhop CLI
 
 <p>
-  <a href="https://www.npmjs.com/package/airhop-cli"><img src="https://img.shields.io/npm/v/airhop-cli?style=flat-square" alt="npm" /></a>
   <a href="https://github.com/areebahmeddd/airhop-cli/releases"><img src="https://img.shields.io/github/v/release/areebahmeddd/airhop-cli?style=flat-square" alt="Release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License" /></a>
   <a href="https://nodejs.org"><img src="https://img.shields.io/node/v/airhop-cli?style=flat-square" alt="Node" /></a>

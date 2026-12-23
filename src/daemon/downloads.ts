@@ -7,10 +7,8 @@
 // the folder holds at most Airhop's received media quota, the oldest saved
 // file going first. Which message saved to which file is remembered, so a
 // chat line can say where. Files the person put in the folder themselves are
-// never counted or touched: each saved file is known by its inode, change time
-// and size as well as its path, so one the person moved away and replaced
-// under the same name is theirs, not the node's, even where the filesystem
-// gives the new file the old one's inode.
+// never counted or touched, even one that took a saved file's name (see
+// SavedEntry.identity).
 
 import {
   subscribeInboundMessages,
@@ -50,8 +48,9 @@ function partition(): KeyValuePartition {
 
 interface SavedEntry {
   path: string;
-  // Device, inode, change time and size when it was written; nothing but the
-  // kernel sets the change time.
+  // Device, inode, change time and size when it was written. The change time,
+  // which only the kernel sets, tells a replacement apart even where the
+  // filesystem gives it the old file's inode.
   identity: string;
 }
 

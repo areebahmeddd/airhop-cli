@@ -9,8 +9,8 @@
 import { encode } from "uqr";
 import type { Output } from "./output";
 
-// Half the four modules the spec asks for, to keep a contact code inside 80
-// columns; phone scanners read a two-module border off a screen.
+// Half the 4 modules the spec asks for, to keep a contact code inside 80
+// columns; phone scanners read a 2-module border off a screen.
 const QUIET_ZONE = 2;
 
 export function qrText(data: string, invert: boolean): string {

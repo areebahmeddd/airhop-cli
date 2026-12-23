@@ -2,11 +2,11 @@
 // 0600 that only the owning user (the `airhop` system user, for the service)
 // can read.
 //
-// A Raspberry Pi on a shelf has no desktop keyring and no secure element, so
-// this is what a key at rest means here, and the README says so. Reads come
-// from memory; every change is written through at once, atomically, because a
-// secret that exists only in memory dies with the process and a prekey handed
-// out but never saved can never be opened.
+// A Raspberry Pi has no desktop keyring and no secure element, so the file mode
+// is the node's only guard on a key at rest. Reads come from memory; every
+// change is written through at once, atomically, because a secret that exists
+// only in memory dies with the process, and mail sealed to a prekey that was
+// handed out but never saved can never be opened.
 
 import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import { writeFileAtomicSync } from "./atomic-write";

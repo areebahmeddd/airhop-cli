@@ -1,8 +1,8 @@
 // The open conversation, newest at the bottom, drawn from rows wrapped ahead
-// of time: what does not fit is above the view, and Page Up reaches back a
-// row at a time, so even a message taller than the pane reads in full. A
-// find's matches are underlined, and the one it is on is drawn inverse, which
-// both read without color.
+// of time: what does not fit is above the view, and Page Up reaches back by
+// rows, half a view at a time, so even a message taller than the pane reads in
+// full. A find's matches are underlined, and the one it is on is drawn
+// inverse, which both read without color.
 
 import { Box, Text } from "ink";
 import type { Span, ThreadRows } from "./thread-rows";

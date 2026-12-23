@@ -27,10 +27,7 @@ A version already on npm is skipped rather than failed, so a run that broke afte
 
 The workflow publishes through npm's trusted publishing: npm checks the run's OIDC token against the repository and workflow it was told to trust, and no token is stored.
 
-npm configures a trusted publisher only on a package that exists, so the first release publishes with a token:
+The package's settings on npmjs.com need two things:
 
-1. Create a granular access token on npmjs.com that can publish, valid for a day, and save it as the repository secret `NPM_TOKEN`.
-2. Tag the first release. The workflow publishes with the token, with provenance.
-3. On npmjs.com, under the package's settings, add the trusted publisher: this repository and the workflow `release.yml`. Then set publishing access to require two-factor authentication and disallow tokens, and delete both the token and the secret.
-
-From then on, every release publishes through trusted publishing alone.
+- A trusted publisher: this repository and the workflow `release.yml`.
+- Publishing access that requires two-factor authentication and disallows tokens.

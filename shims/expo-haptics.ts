@@ -1,6 +1,5 @@
 // expo-haptics for Node. A terminal has nothing to vibrate, so every call
-// resolves having done nothing, which is what Airhop's haptics wrapper expects
-// from a device without a motor.
+// resolves and does nothing.
 
 export enum ImpactFeedbackStyle {
   Light = "light",

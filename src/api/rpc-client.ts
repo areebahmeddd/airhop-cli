@@ -57,8 +57,8 @@ function describeAttempts(
 // --follow`) waits between attempts to reach it again.
 export const RECONNECT_DELAY_MS = 2_000;
 
-// A daemon answers hello at once; a socket that stays silent is something
-// else, or a daemon wedged, and either way waiting longer helps nobody.
+// A daemon answers hello at once; a socket silent this long is something else,
+// or a wedged daemon.
 const HELLO_TIMEOUT_MS = 10_000;
 
 function withTimeout<T>(

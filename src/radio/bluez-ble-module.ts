@@ -1370,9 +1370,7 @@ export class BluezBleModule implements Spec {
     this.monitorTimer = null;
   }
 
-  // A slot held by something that will not talk is a neighbor this node
-  // cannot reach. A link that never spoke gets the short deadline, one that
-  // went quiet the long one.
+  // A silent link holds a slot another neighbor could use.
   private checkLinks(): void {
     const now = this.now();
     for (const link of [...this.links.values()]) {
